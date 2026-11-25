@@ -1,5 +1,5 @@
 import { getOrgInfo } from '../../shared/terraform-gen';
-import { getBreakingChangesForVersion } from '../../shared/versions';
+import { getBreakingChangesForVersion, maskNestedBlocks } from '../../shared/versions';
 
 export interface ConvertedConfig {
   portableHcl: string;
@@ -279,17 +279,24 @@ export function migrateAttributesForVersion(tfContent: string, targetVersion: st
 
     let newBlockText = block.body;
     for (const change of relevant) {
+      // Match only top-level attributes: the block header's own `{` puts the
+      // body at depth 1, so mask from inside the header brace onward.
+      const headerEnd = newBlockText.indexOf('{') + 1;
+      const masked = newBlockText.slice(0, headerEnd) + maskNestedBlocks(newBlockText.slice(headerEnd, -1)) + newBlockText.slice(-1);
       const attrLineRegex = new RegExp(`^(\\s*)${change.attribute}(\\s*=\\s*)`, 'm');
-      if (!attrLineRegex.test(newBlockText)) continue;
+      const found = attrLineRegex.exec(masked);
+      if (!found) continue;
 
       if (change.kind === 'renamed' && change.replacement) {
-        newBlockText = newBlockText.replace(attrLineRegex, `$1${change.replacement}$2`);
+        newBlockText = newBlockText.slice(0, found.index)
+          + found[1] + change.replacement + found[2]
+          + newBlockText.slice(found.index + found[0].length);
       } else if (change.kind === 'removed') {
         // Drop the whole attribute line.
-        newBlockText = newBlockText.replace(
-          new RegExp(`^\\s*${change.attribute}\\s*=.*$\\n?`, 'm'),
-          ''
-        );
+        const lineEnd = newBlockText.indexOf('\n', found.index + found[0].length);
+        const lineStart = newBlockText.lastIndexOf('\n', found.index + found[1].length) + 1;
+        newBlockText = newBlockText.slice(0, lineStart)
+          + (lineEnd === -1 ? '' : newBlockText.slice(lineEnd + 1));
         warnings.push(
           `"${addressLabel}": ${change.attribute} was removed. ${change.note}`
         );

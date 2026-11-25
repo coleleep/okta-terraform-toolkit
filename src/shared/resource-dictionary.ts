@@ -94,6 +94,7 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
   { terraformResource: 'okta_policy_device_assurance_ios', parentType: 'policies', parentLabel: 'Policies' },
   { terraformResource: 'okta_policy_device_assurance_macos', parentType: 'policies', parentLabel: 'Policies' },
   { terraformResource: 'okta_policy_device_assurance_windows', parentType: 'policies', parentLabel: 'Policies' },
+  { terraformResource: 'okta_device_posture_check', parentType: 'policies', parentLabel: 'Policies' },
   { terraformResource: 'okta_post_auth_session_policy_rule', parentType: 'policies', parentLabel: 'Policies' },
   { terraformResource: 'okta_entity_risk_policy_rule', parentType: 'policies', parentLabel: 'Policies' },
   { terraformResource: 'okta_session_violation_policy_rule', parentType: 'policies', parentLabel: 'Policies' },
@@ -115,10 +116,15 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
   { terraformResource: 'okta_authenticator_webauthn_custom_aaguid', parentType: 'authenticators', parentLabel: 'Authenticators' },
   { terraformResource: 'okta_authenticator_method_webauthn', parentType: 'authenticators', parentLabel: 'Authenticators' },
   { terraformResource: 'okta_authenticator_webauthn_custom_aaguids', parentType: 'authenticators', parentLabel: 'Authenticators' },
+  { terraformResource: 'okta_authenticator_tac', parentType: 'authenticators', parentLabel: 'Authenticators' },
 
   // ─── Behaviors ───
   { terraformResource: 'okta_behavior', parentType: 'behaviors', parentLabel: 'Behaviors' },
   { terraformResource: 'okta_threat_insight_settings', parentType: 'behaviors', parentLabel: 'Behaviors' },
+  { terraformResource: 'okta_behavior_anomalous_device', parentType: 'behaviors', parentLabel: 'Behaviors' },
+  { terraformResource: 'okta_behavior_anomalous_ip', parentType: 'behaviors', parentLabel: 'Behaviors' },
+  { terraformResource: 'okta_behavior_anomalous_location', parentType: 'behaviors', parentLabel: 'Behaviors' },
+  { terraformResource: 'okta_behavior_velocity', parentType: 'behaviors', parentLabel: 'Behaviors' },
 
   // ─── CAPTCHAs ───
   { terraformResource: 'okta_captcha', parentType: 'captchas', parentLabel: 'CAPTCHAs' },
@@ -181,6 +187,7 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
 
   // ─── Org Settings ───
   { terraformResource: 'okta_org_configuration', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_org', parentType: 'orgSettings', parentLabel: 'Org Settings' },
   { terraformResource: 'okta_org_support', parentType: 'orgSettings', parentLabel: 'Org Settings' },
   { terraformResource: 'okta_security_notification_emails', parentType: 'orgSettings', parentLabel: 'Org Settings' },
   { terraformResource: 'okta_security_events_provider', parentType: 'orgSettings', parentLabel: 'Org Settings' },
@@ -285,6 +292,11 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
     parentType: 'governance',
     parentLabel: 'Governance',
   },
+
+  // ─── v8.0.0 Governance additions ───
+  { terraformResource: 'okta_collection', parentType: 'governance', parentLabel: 'Governance' },
+  { terraformResource: 'okta_collections_resource', parentType: 'governance', parentLabel: 'Governance' },
+  { terraformResource: 'okta_collections_assignment', parentType: 'governance', parentLabel: 'Governance' },
 ];
 
 /**

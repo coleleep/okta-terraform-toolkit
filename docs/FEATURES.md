@@ -98,7 +98,24 @@ Upload `.tf`, `.tfstate`, or `.tfvars` files and validate them for correctness a
 
 ## Supported Provider Versions
 
-6.6.1 through 7.1.0 (7.1.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 includes breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
+6.6.1 through 8.0.0 (8.0.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 and v8.0.0 include breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
+
+Generated HCL templates are version-exact: each template renders only for the provider versions where its resources exist, so switching the selected version to repro a customer's setup shows only HCL valid for that version (for example, `data "okta_device_assurance_policy"` appears for 6.6.1–7.1.0 and the per-platform `okta_policy_device_assurance_*` example from 8.0.0).
+
+**v8.0.0 breaking changes:**
+
+- `okta_policy_device_assurance_android` / `_chromeos` / `_ios` / `_macos` / `_windows`: `platform` is now required; `os_version`, `disk_encryption_type` and `screenlock_type` (renamed `screen_lock_type`) are now blocks; flat `tpsp_*` attributes move under `third_party_signal_providers { dtc { ... } }`
+- `okta_device_assurance_policy` data source removed — use the per-platform `okta_policy_device_assurance_*` data sources
+- `okta_policy_rule_profile_enrollment`: settings move under `actions { profile_enrollment { ... } }`, `type` is required, no provider-side defaults, and `terraform destroy` now **deletes** the rule in Okta (use `terraform state rm` to stop managing it)
+- These are reshapes, not renames, so OTTO flags them with migration guidance rather than rewriting them
+
+**v8.0.0 changes:**
+
+- New: `okta_authenticator_tac`, typed `okta_behavior_anomalous_device` / `_ip` / `_location` / `okta_behavior_velocity`, `okta_collection` / `okta_collections_resource` / `okta_collections_assignment`, `okta_device_posture_check`, `okta_org` data source
+- Deprecated: `okta_behavior` (use the typed behavior resources; state is not migrated)
+- `okta_app_oauth`: inline `jwks` keys gain `use` and keep it across applies; `type` is optional when `preconfigured_app` is set
+- `okta_app_saml`: `saml_assertion_lifetime_seconds`; `okta_policy_password(_default)`: `password_max_consecutive_repeating_characters`, `password_oel_statement`
+- Fixes: DPoP / `private_key_jwt` applies under load no longer fail with `empty access token` or DPoP proof reuse; delete treats 404 as success for `okta_group`, `okta_app_group_assignment`, `okta_app_user`; `okta_post_auth_session_policy_rule` priority no longer drifts
 
 **v7.1.0 changes** (no breaking changes):
 

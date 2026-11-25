@@ -3,7 +3,7 @@ import { VaultEntry, VaultResult, Finding, ValidatorAnalysis } from '../../share
 import { loadSchema } from '../../shared/schema-loader';
 import type { ProviderSchema, ResourceSchema } from '../../shared/provider-schemas/schema-types';
 import { vaultProject } from './redact-vault';
-import { getBreakingChangesForVersion, BreakingChange } from '../../shared/versions';
+import { getBreakingChangesForVersion, BreakingChange, maskNestedBlocks } from '../../shared/versions';
 
 function extractResourceTypes(files: Record<string, string>): string[] {
   const types = new Set<string>();
@@ -87,7 +87,7 @@ function findBreakingChangeFindings(
         // attribute name appearing inside an unrelated string value on the
         // same line (e.g. description = "status = active for onboarding").
         const attrRegex = new RegExp(`^\\s*${change.attribute}\\s*=`, 'm');
-        if (!attrRegex.test(block.body)) continue;
+        if (!attrRegex.test(maskNestedBlocks(block.body))) continue;
 
         idCounter += 1;
         findings.push({

@@ -110,6 +110,8 @@ function DestroyBehaviorContent() {
           <li><code>okta_resource_owner</code> — governance resource</li>
           <li><code>okta_request_setting_organization</code> — governance resource</li>
           <li><code>okta_request_setting_resource</code> — governance resource</li>
+          <li><code>okta_authenticator_tac</code> — authenticators can't be deleted (v8.0.0+)</li>
+          <li><code>okta_policy_rule_profile_enrollment</code> — <strong>provider v7.1.0 and earlier only</strong>. From v8.0.0, destroy deletes the rule in Okta; use <code>terraform state rm</code> to stop managing it</li>
         </ul>
       </Warning>
 

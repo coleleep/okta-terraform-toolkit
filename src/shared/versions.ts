@@ -528,7 +528,198 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition
     },
   ],
 
-  '8.0.0': [],
+  '8.0.0': [
+    {
+      type: 'devices',
+      config: `
+# Device assurance policies (v8.0.0 schema). One resource and one data source per platform:
+# okta_policy_device_assurance_android / _chromeos / _ios / _macos / _windows.
+# platform is required and must match the resource. Replaces the removed okta_device_assurance_policy data source.
+# resource "okta_policy_device_assurance_macos" "example" {
+#   name     = "macOS Baseline"
+#   platform = "MACOS"
+#
+#   os_version {
+#     minimum = "14.0"
+#   }
+#   screen_lock_type {
+#     include = ["BIOMETRIC"]
+#   }
+#   disk_encryption_type {
+#     include = ["FULL"]
+#   }
+#   grace_period {
+#     type   = "BY_DURATION"  # BY_DATE_TIME is not supported yet in v8.0.0
+#     expiry = "P30D"
+#   }
+# }
+#
+# data "okta_policy_device_assurance_macos" "example" {
+#   id = "<device_assurance_policy_id>"
+# }
+#
+# Custom device posture check (osquery-based), referenced from device assurance policies:
+# resource "okta_device_posture_check" "example" {
+#   name          = "Firewall enabled"
+#   variable_name = "firewallEnabled"
+#   platform      = "MACOS"
+#   type          = "CUSTOM"
+#   mapping_type  = "CHECKBOX"
+#   query         = "SELECT CASE WHEN global_state = 0 THEN 0 ELSE 1 END AS firewall_enabled FROM alf;"
+#   remediation_settings {
+#     message {
+#       custom_text = "Turn on the macOS firewall."
+#     }
+#   }
+# }
+`,
+    },
+    {
+      type: 'behaviors',
+      config: `
+# Typed behavior detection rules (v8.0.0+). okta_behavior is deprecated in favor of these.
+# State is not migrated automatically: import existing rules into the typed resource.
+# resource "okta_behavior_anomalous_device" "example" {
+#   name   = "New Device"
+#   type   = "ANOMALOUS_DEVICE"
+#   status = "ACTIVE"
+#   settings {
+#     max_events_used_for_evaluation = 50
+#   }
+# }
+#
+# resource "okta_behavior_anomalous_location" "example" {
+#   name   = "New Location"
+#   type   = "ANOMALOUS_LOCATION"
+#   status = "ACTIVE"
+#   settings {
+#     granularity       = "LAT_LONG"
+#     radius_kilometers = 20
+#   }
+# }
+#
+# resource "okta_behavior_anomalous_ip" "example" {
+#   name   = "New IP"
+#   type   = "ANOMALOUS_IP"
+#   status = "ACTIVE"
+# }
+#
+# resource "okta_behavior_velocity" "example" {
+#   name   = "Impossible Travel"
+#   type   = "VELOCITY"
+#   status = "ACTIVE"
+#   settings {
+#     velocity_kph = 805
+#   }
+# }
+`,
+    },
+    {
+      type: 'authenticators',
+      config: `
+# Temporary Access Code authenticator (v8.0.0+). An org has only one: if it exists,
+# create fails with 409 — import it instead. destroy only removes it from state.
+# resource "okta_authenticator_tac" "example" {
+#   key  = "tac"
+#   name = "Temporary Access Code"
+#
+#   provider_tac {
+#     type = "TAC"
+#     configuration {
+#       length            = 12
+#       min_ttl           = 15
+#       default_ttl       = 45
+#       max_ttl           = 120
+#       multi_use_allowed = false
+#       complexity {
+#         letters            = true
+#         numbers            = true
+#         special_characters = false
+#       }
+#     }
+#   }
+# }
+# import {
+#   to = okta_authenticator_tac.example
+#   id = "<authenticator_id>"
+# }
+`,
+    },
+    {
+      type: 'governance',
+      config: `
+# Resource collections (v8.0.0+): group apps and entitlements, then assign them together.
+# resource "okta_collection" "example" {
+#   name        = "Core Engineering Access"
+#   description = "Entitlements required for core engineering access"
+# }
+#
+# resource "okta_collections_resource" "example" {
+#   collection_id = okta_collection.example.id
+#   resource_orn  = "orn:okta:idp:<org_id>:apps:oidc_client:<app_id>"
+#   entitlements {
+#     id = "<entitlement_id>"
+#     values {
+#       id = "<entitlement_value_id>"
+#     }
+#   }
+# }
+#
+# resource "okta_collections_assignment" "example" {
+#   collection_id   = okta_collection.example.id
+#   expiration_time = "2027-12-31T23:59:59Z"
+#   time_zone       = "America/Toronto"
+#   principal {
+#     external_id = okta_user.example.id
+#     type        = "OKTA_USER"
+#   }
+# }
+`,
+    },
+    {
+      type: 'orgSettings',
+      config: `
+# Org general settings, read-only (v8.0.0+): company name, subdomain, status, address, support contact.
+# data "okta_org" "current" {}
+`,
+    },
+    {
+      type: 'policies',
+      config: `
+# okta_policy_rule_profile_enrollment (v8.0.0 schema). Settings now live under actions.
+# A profile enrollment policy has one rule: import the existing Catch-all Rule rather than create.
+# destroy now DELETES the rule in Okta — use terraform state rm to stop managing it.
+# resource "okta_policy_rule_profile_enrollment" "example" {
+#   policy_id = okta_policy_profile_enrollment.example.id
+#   type      = "PROFILE_ENROLLMENT"
+#   name      = "Catch-all Rule"
+#   status    = "ACTIVE"
+#
+#   actions {
+#     profile_enrollment {
+#       access                       = "ALLOW"
+#       unknown_user_action          = "REGISTER"
+#       progressive_profiling_action = "DISABLED"
+#       target_group_ids             = [okta_group.example.id]
+#
+#       activation_requirements {
+#         email_verification = true
+#       }
+#       profile_attributes {
+#         label    = "Email"
+#         name     = "email"
+#         required = true
+#       }
+#     }
+#   }
+# }
+# import {
+#   to = okta_policy_rule_profile_enrollment.example
+#   id = "<policy_id>/<rule_id>"
+# }
+`,
+    },
+  ],
 
 };
 
@@ -628,7 +819,23 @@ export const VERSION_ATTRIBUTE_NOTES: Record<ProviderVersion, string[]> = {
     'okta_app_oauth: new optional attribute dpop_bound_access_tokens (bool) — when true, the authorization server rejects token requests from this client that lack a DPoP header. Not listed in the v7.1.0 CHANGELOG (provider PR #2950).',
     'okta_group_memberships: API errors during update are now surfaced. Previously a failed add/remove (e.g. 403 E0000006 when the group has an Application Administrator role binding) was silently swallowed and the apply reported success, leaving drift. Not listed in the v7.1.0 CHANGELOG (provider PR #2921).',
   ],
-  '8.0.0': [],
+  '8.0.0': [
+    'BREAKING okta_policy_device_assurance_android/_chromeos/_ios/_macos/_windows: rewritten on the Device Assurance Policy API. platform is now required ("ANDROID", "CHROMEOS", "IOS", "MACOS", "WINDOWS"). os_version is a block { minimum, dynamic_version_requirement }. screenlock_type is renamed screen_lock_type and, like disk_encryption_type, is a block { include = [...] }. Flat tpsp_* attributes move under third_party_signal_providers { dtc { ... } } without the tpsp_ prefix (tpsp_builtin_dns_client_enabled → built_in_dns_client_enabled, tpsp_password_proctection_warning_trigger → password_protection_warning_trigger). created_date and last_update are removed. New: display_remediation_mode, grace_period { type, expiry }, os_version_constraints (Windows only), third_party_signal_providers.device_posture_id_p and android_device_trust (Android).',
+    'BREAKING: data source okta_device_assurance_policy removed. Use the per-platform data sources okta_policy_device_assurance_<platform> (lookup by id).',
+    'BREAKING okta_policy_rule_profile_enrollment: rewritten on the Plugin Framework. type = "PROFILE_ENROLLMENT" is required. Settings move under actions { profile_enrollment { ... } }: inline_hook_id → pre_registration_inline_hooks { inline_hook_id, scopes }, target_group_id → target_group_ids (list), email_verification → activation_requirements { email_verification }. No provider defaults for access, email_verification, progressive_profiling_action or profile_attributes.required — set them explicitly. A profile enrollment policy has one rule: import the Catch-all Rule (<policy_id>/<rule_id>) rather than create. terraform destroy now deletes the rule in Okta (previously only removed it from state); use terraform state rm to stop managing it. New: ui_schema_id, allowed_identifiers, priority, system.',
+    'DEPRECATED okta_behavior (resource and data source): use the typed okta_behavior_anomalous_device, okta_behavior_anomalous_ip, okta_behavior_anomalous_location and okta_behavior_velocity. State is not migrated automatically — import existing rules into the typed resource and terraform state rm the old one.',
+    'New resources: okta_collection, okta_collections_resource, okta_collections_assignment (Okta Identity Governance resource collections; assignment principal type OKTA_USER).',
+    'New resource: okta_authenticator_tac (Temporary Access Code authenticator). An org has one TAC authenticator — creating fails with 409 if it exists, so import it. destroy only removes it from state.',
+    'New resource: okta_device_posture_check (custom osquery-based device posture checks for device assurance policies).',
+    'New data source: okta_org (org general settings, read-only).',
+    'okta_app_oauth: inline jwks keys gain optional use ("sig" or "enc", default "sig") and kid is now optional. Fixed: applying inline jwks no longer resets each key\'s use to null in Okta (which broke private_key_jwt client auth), and refresh/import with an encryption key no longer fails with "Invalid address to set".',
+    'okta_app_oauth: type is now optional — required unless preconfigured_app is set. The groups_claim warning only appears when groups_claim is configured.',
+    'okta_app_saml: new optional saml_assertion_lifetime_seconds (resource and data source).',
+    'okta_policy_password, okta_policy_password_default: new password_max_consecutive_repeating_characters and password_oel_statement (Limited GA, Identity Engine only).',
+    'okta_post_auth_session_policy_rule: new optional priority; updates now send it, so priority no longer increases on every apply. okta_session_violation_policy_rule: an unset priority is no longer sent as 0.',
+    'okta_group, okta_app_group_assignment, okta_app_user: delete treats 404 as success, so destroy no longer fails when Okta already removed the object (e.g. cascade-deleted app assignments).',
+    'Provider auth: with private_key_jwt and DPoP-bound access tokens, applies under load no longer fail with "empty access token" or "The DPoP proof JWT has already been used". Token requests now retry 429s with a fresh DPoP proof and concurrent requests share one token request. Customers hitting these errors under parallelism should upgrade before lowering parallelism or max_retries workarounds.',
+  ],
 };
 
 /**
@@ -648,6 +855,93 @@ export interface BreakingChange {
   // Which HCL block kind this change applies to. Undefined/omitted means it
   // applies to both the resource and data source blocks of the same name.
   blockKind?: 'resource' | 'data_source';
+}
+
+// v8.0.0 device assurance rewrite. Old flat tpsp_* attributes moved under
+// third_party_signal_providers { dtc { ... } } without the prefix; [old, new].
+const DTC_COMMON: [string, string][] = [
+  ['tpsp_browser_version', 'browser_version { minimum = ... }'],
+  ['tpsp_builtin_dns_client_enabled', 'built_in_dns_client_enabled'],
+  ['tpsp_chrome_remote_desktop_app_blocked', 'chrome_remote_desktop_app_blocked'],
+  ['tpsp_device_enrollment_domain', 'device_enrollment_domain'],
+  ['tpsp_disk_encrypted', 'disk_encrypted'],
+  ['tpsp_key_trust_level', 'key_trust_level'],
+  ['tpsp_os_firewall', 'os_firewall'],
+  ['tpsp_os_version', 'os_version { minimum = ... }'],
+  ['tpsp_password_proctection_warning_trigger', 'password_protection_warning_trigger'],
+  ['tpsp_realtime_url_check_mode', 'realtime_url_check_mode'],
+  ['tpsp_safe_browsing_protection_level', 'safe_browsing_protection_level'],
+  ['tpsp_screen_lock_secured', 'screen_lock_secured'],
+  ['tpsp_site_isolation_enabled', 'site_isolation_enabled'],
+];
+const DTC_CHROMEOS: [string, string][] = [['tpsp_allow_screen_lock', 'allow_screen_lock'], ...DTC_COMMON];
+const DTC_MACOS = DTC_COMMON;
+const DTC_WINDOWS: [string, string][] = [
+  ...DTC_COMMON,
+  ['tpsp_crowd_strike_agent_id', 'crowd_strike_agent_id'],
+  ['tpsp_crowd_strike_customer_id', 'crowd_strike_customer_id'],
+  ['tpsp_secure_boot_enabled', 'secure_boot_enabled'],
+  ['tpsp_third_party_blocking_enabled', 'third_party_blocking_enabled'],
+  ['tpsp_windows_machine_domain', 'windows_machine_domain'],
+  ['tpsp_windows_user_domain', 'windows_user_domain'],
+];
+
+const DEVICE_ASSURANCE_SHAPE_NOTES: Record<string, string> = {
+  os_version: 'os_version changed from a string to a block: os_version { minimum = "..." }.',
+  screenlock_type: 'screenlock_type was renamed to screen_lock_type and changed from a list to a block: screen_lock_type { include = [...] }.',
+  disk_encryption_type: 'disk_encryption_type changed from a list to a block: disk_encryption_type { include = [...] }.',
+  third_party_signal_providers: 'third_party_signal_providers changed from a bool to a block; the tpsp_* settings now live in third_party_signal_providers { dtc { ... } }.',
+};
+
+function deviceAssuranceChanges(platform: string, reshaped: string[], dtc: [string, string][]): BreakingChange[] {
+  const resource = `okta_policy_device_assurance_${platform}`;
+  const required = `platform = "${platform.toUpperCase()}" is now required on ${resource}.`;
+  return [
+    ...reshaped.map((attribute): BreakingChange => ({
+      resource,
+      attribute,
+      kind: 'type_changed',
+      note: `${DEVICE_ASSURANCE_SHAPE_NOTES[attribute]} (provider v8.0.0) ${required}`,
+      blockKind: 'resource',
+    })),
+    ...dtc.map(([attribute, target]): BreakingChange => ({
+      resource,
+      attribute,
+      kind: 'type_changed',
+      note: `${attribute} moved to third_party_signal_providers { dtc { ${target} } } in provider v8.0.0. ${required}`,
+      blockKind: 'resource',
+    })),
+  ];
+}
+
+// v8.0.0 okta_policy_rule_profile_enrollment rewrite; [old attribute, new location].
+const PROFILE_ENROLLMENT_MOVES: [string, string][] = [
+  ['access', 'access'],
+  ['email_verification', 'activation_requirements { email_verification = ... }'],
+  ['enroll_authenticator_types', 'enroll_authenticator_types (now an ordered list)'],
+  ['inline_hook_id', 'pre_registration_inline_hooks { inline_hook_id = ..., scopes = [...] }'],
+  ['progressive_profiling_action', 'progressive_profiling_action'],
+  ['target_group_id', 'target_group_ids = [<group_id>] (now a list)'],
+  ['ui_schema_id', 'ui_schema_id'],
+  ['unknown_user_action', 'unknown_user_action'],
+];
+
+/**
+ * Blanks everything inside nested `{ ... }` blocks of a resource body, keeping
+ * length and newlines so offsets still line up with the original. Breaking
+ * changes describe top-level attributes; without this, an already-migrated
+ * config (e.g. v8.0.0 `actions { profile_enrollment { access = ... } }`) would
+ * be flagged for the old top-level `access`.
+ */
+export function maskNestedBlocks(body: string): string {
+  let depth = 0;
+  let out = '';
+  for (const ch of body) {
+    if (ch === '}') depth -= 1;
+    out += depth > 0 && ch !== '\n' ? ' ' : ch;
+    if (ch === '{') depth += 1;
+  }
+  return out;
 }
 
 export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]> = {
@@ -705,7 +999,20 @@ export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]>
     },
   ],
   '7.1.0': [],
-  '8.0.0': [],
+  '8.0.0': [
+    ...deviceAssuranceChanges('android', ['os_version', 'screenlock_type', 'disk_encryption_type'], []),
+    ...deviceAssuranceChanges('ios', ['os_version', 'screenlock_type'], []),
+    ...deviceAssuranceChanges('chromeos', [], DTC_CHROMEOS),
+    ...deviceAssuranceChanges('macos', ['os_version', 'screenlock_type', 'disk_encryption_type', 'third_party_signal_providers'], DTC_MACOS),
+    ...deviceAssuranceChanges('windows', ['os_version', 'screenlock_type', 'disk_encryption_type', 'third_party_signal_providers'], DTC_WINDOWS),
+    ...PROFILE_ENROLLMENT_MOVES.map(([attribute, target]): BreakingChange => ({
+      resource: 'okta_policy_rule_profile_enrollment',
+      attribute,
+      kind: 'type_changed',
+      note: `okta_policy_rule_profile_enrollment was rewritten in provider v8.0.0: ${attribute} moved to actions { profile_enrollment { ${target} } }. Also set type = "PROFILE_ENROLLMENT" and name = "Catch-all Rule", then terraform state rm and re-import the rule (<policy_id>/<rule_id>). The provider no longer sends defaults for access, email_verification or progressive_profiling_action — set them explicitly. terraform destroy now deletes the rule in Okta; use terraform state rm to stop managing it.`,
+      blockKind: 'resource',
+    })),
+  ],
 };
 
 /**
