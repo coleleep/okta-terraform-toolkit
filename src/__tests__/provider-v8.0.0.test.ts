@@ -126,10 +126,37 @@ describe('v8.0.0 attribute notes', () => {
 
 describe('v8.0.0 structured breaking changes', () => {
   it('every flagged attribute existed in 7.1.0 and is gone from the top level in 8.0.0', () => {
-    for (const c of VERSION_BREAKING_CHANGES['8.0.0']) {
+    for (const c of VERSION_BREAKING_CHANGES['8.0.0'].filter(c => !c.whenMissing)) {
       expect(getResourceSchema('7.1.0', c.resource)?.attributes?.[c.attribute]).toBeDefined();
       expect(getResourceSchema('8.0.0', c.resource)?.attributes?.[c.attribute]).toBeUndefined();
     }
+  });
+
+  it('every whenMissing attribute is required in 8.0.0 and was not settable in 7.1.0', () => {
+    const missing = VERSION_BREAKING_CHANGES['8.0.0'].filter(c => c.whenMissing);
+    expect(missing.map(c => c.resource).sort()).toEqual(PLATFORMS.map(p => `okta_policy_device_assurance_${p}`).sort());
+    for (const c of missing) {
+      expect(getResourceSchema('8.0.0', c.resource)?.attributes?.[c.attribute]?.required).toBe(true);
+      const old = getResourceSchema('7.1.0', c.resource)?.attributes?.[c.attribute];
+      expect(old?.required || old?.optional).toBeFalsy();
+    }
+  });
+
+  it('flags a device assurance block that never set an old attribute but lacks platform', async () => {
+    const hcl = `resource "okta_policy_device_assurance_ios" "example" {
+  name      = "iOS"
+  jailbreak = false
+}`;
+    expect(migrateAttributesForVersion(hcl, '8.0.0').warnings.some(w => w.includes('platform = "IOS"'))).toBe(true);
+    const stubAnalyze = async (): Promise<ValidatorAnalysis> => ({ findings: [], fixedMaskedFiles: {} });
+    const result = await validateForExport({ 'main.tf': hcl }, '8.0.0', stubAnalyze);
+    const finding = result.findings.find(f => f.title === 'platform is now required');
+    expect(finding?.severity).toBe('error');
+    expect(migrateAttributesForVersion(hcl, '7.1.0').warnings).toEqual([]);
+  });
+
+  it('device assurance and profile enrollment findings are errors (old config cannot plan)', () => {
+    expect(VERSION_BREAKING_CHANGES['8.0.0'].every(c => c.severity === 'error')).toBe(true);
   });
 
   it('does not apply before 8.0.0', () => {
@@ -194,5 +221,44 @@ describe('v8.0.0 resource dictionary', () => {
     for (const r of [...NEW_RESOURCES, 'okta_org']) {
       expect(names.has(r)).toBe(true);
     }
+  });
+});
+
+describe('breaking-change matching ignores braces in strings and comments', () => {
+  const stubAnalyze = async (): Promise<ValidatorAnalysis> => ({ findings: [], fixedMaskedFiles: {} });
+
+  it('an unbalanced { in a comment or string does not hide later top-level attributes', async () => {
+    const hcl = `resource "okta_policy_rule_profile_enrollment" "example" {
+  # old {
+  policy_id      = "rst123" # see {docs
+  inline_hook_id = "cal123"
+}`;
+    expect(migrateAttributesForVersion(hcl, '8.0.0').warnings.some(w => w.includes('inline_hook_id'))).toBe(true);
+    const result = await validateForExport({ 'main.tf': hcl.replace('# old {', 'name = "use {"') }, '8.0.0', stubAnalyze);
+    expect(result.findings.some(f => f.title.includes('inline_hook_id'))).toBe(true);
+  });
+
+  it('an unbalanced } in a comment does not expose nested attributes', () => {
+    const hcl = `resource "okta_role_subscription" "example" {
+  # }
+  sub {
+    status = "nested"
+  }
+}`;
+    const { content, warnings } = migrateAttributesForVersion(hcl, '8.0.0');
+    expect(content).toBe(hcl);
+    expect(warnings).toEqual([]);
+  });
+
+  it('astral characters in a nested block do not misalign the rename splice', () => {
+    const hcl = `resource "okta_role_subscription" "example" {
+  meta {
+    note = "\u{1F680}\u{1F680}"
+  }
+  role_type = "SUPER_ADMIN"
+}`;
+    const { content } = migrateAttributesForVersion(hcl, '7.0.0');
+    expect(content).toContain('  role_ref = "SUPER_ADMIN"');
+    expect(content).not.toContain('= =');
   });
 });

@@ -285,6 +285,10 @@ export function migrateAttributesForVersion(tfContent: string, targetVersion: st
       const masked = newBlockText.slice(0, headerEnd) + maskNestedBlocks(newBlockText.slice(headerEnd, -1)) + newBlockText.slice(-1);
       const attrLineRegex = new RegExp(`^(\\s*)${change.attribute}(\\s*=\\s*)`, 'm');
       const found = attrLineRegex.exec(masked);
+      if (change.whenMissing) {
+        if (!found) warnings.push(`"${addressLabel}": ${change.attribute} — ${change.note}`);
+        continue;
+      }
       if (!found) continue;
 
       if (change.kind === 'renamed' && change.replacement) {

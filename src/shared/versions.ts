@@ -546,7 +546,7 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition
 #     include = ["BIOMETRIC"]
 #   }
 #   disk_encryption_type {
-#     include = ["FULL"]
+#     include = ["ALL_INTERNAL_VOLUMES"]  # macOS/Windows; FULL and USER are Android/iOS values
 #   }
 #   grace_period {
 #     type   = "BY_DURATION"  # BY_DATE_TIME is not supported yet in v8.0.0
@@ -820,9 +820,9 @@ export const VERSION_ATTRIBUTE_NOTES: Record<ProviderVersion, string[]> = {
     'okta_group_memberships: API errors during update are now surfaced. Previously a failed add/remove (e.g. 403 E0000006 when the group has an Application Administrator role binding) was silently swallowed and the apply reported success, leaving drift. Not listed in the v7.1.0 CHANGELOG (provider PR #2921).',
   ],
   '8.0.0': [
-    'BREAKING okta_policy_device_assurance_android/_chromeos/_ios/_macos/_windows: rewritten on the Device Assurance Policy API. platform is now required ("ANDROID", "CHROMEOS", "IOS", "MACOS", "WINDOWS"). os_version is a block { minimum, dynamic_version_requirement }. screenlock_type is renamed screen_lock_type and, like disk_encryption_type, is a block { include = [...] }. Flat tpsp_* attributes move under third_party_signal_providers { dtc { ... } } without the tpsp_ prefix (tpsp_builtin_dns_client_enabled → built_in_dns_client_enabled, tpsp_password_proctection_warning_trigger → password_protection_warning_trigger). created_date and last_update are removed. New: display_remediation_mode, grace_period { type, expiry }, os_version_constraints (Windows only), third_party_signal_providers.device_posture_id_p and android_device_trust (Android).',
+    'BREAKING okta_policy_device_assurance_android/_chromeos/_ios/_macos/_windows: rewritten on the Device Assurance Policy API. platform is now required ("ANDROID", "CHROMEOS", "IOS", "MACOS", "WINDOWS"). os_version is a block { minimum, dynamic_version_requirement }. screenlock_type is renamed screen_lock_type and, like disk_encryption_type, is a block { include = [...] }. Flat tpsp_* attributes move under third_party_signal_providers { dtc { ... } } without the tpsp_ prefix (tpsp_builtin_dns_client_enabled → built_in_dns_client_enabled, tpsp_password_proctection_warning_trigger → password_protection_warning_trigger). created_date and last_update are removed. New: display_remediation_mode, grace_period { type, expiry } (BY_DURATION only — BY_DATE_TIME fails on read), os_version_constraints (Windows only), third_party_signal_providers.device_posture_id_p, android_device_trust (Android), dtc.managed_device (ChromeOS), dtc.antivirus_enabled (Windows).',
     'BREAKING: data source okta_device_assurance_policy removed. Use the per-platform data sources okta_policy_device_assurance_<platform> (lookup by id).',
-    'BREAKING okta_policy_rule_profile_enrollment: rewritten on the Plugin Framework. type = "PROFILE_ENROLLMENT" is required. Settings move under actions { profile_enrollment { ... } }: inline_hook_id → pre_registration_inline_hooks { inline_hook_id, scopes }, target_group_id → target_group_ids (list), email_verification → activation_requirements { email_verification }. No provider defaults for access, email_verification, progressive_profiling_action or profile_attributes.required — set them explicitly. A profile enrollment policy has one rule: import the Catch-all Rule (<policy_id>/<rule_id>) rather than create. terraform destroy now deletes the rule in Okta (previously only removed it from state); use terraform state rm to stop managing it. New: ui_schema_id, allowed_identifiers, priority, system.',
+    'BREAKING okta_policy_rule_profile_enrollment: rewritten on the Plugin Framework. type = "PROFILE_ENROLLMENT" is required. Settings move under actions { profile_enrollment { ... } }: inline_hook_id → pre_registration_inline_hooks { inline_hook_id, scopes }, target_group_id → target_group_ids (list), email_verification → activation_requirements { email_verification }. No provider defaults for access, email_verification, progressive_profiling_action or profile_attributes.required — set them explicitly. A profile enrollment policy has one rule: import the Catch-all Rule (<policy_id>/<rule_id>) rather than create. terraform destroy now deletes the rule in Okta (previously only removed it from state); use terraform state rm to stop managing it. ui_schema_id and the profile_attributes block also move under actions.profile_enrollment. Record the rule\'s ui_schema_id (terraform state show) while still on v7.1.0 or earlier — it is needed when rewriting. New: allowed_identifiers, priority, system, conditions.',
     'DEPRECATED okta_behavior (resource and data source): use the typed okta_behavior_anomalous_device, okta_behavior_anomalous_ip, okta_behavior_anomalous_location and okta_behavior_velocity. State is not migrated automatically — import existing rules into the typed resource and terraform state rm the old one.',
     'New resources: okta_collection, okta_collections_resource, okta_collections_assignment (Okta Identity Governance resource collections; assignment principal type OKTA_USER).',
     'New resource: okta_authenticator_tac (Temporary Access Code authenticator). An org has one TAC authenticator — creating fails with 409 if it exists, so import it. destroy only removes it from state.',
@@ -855,6 +855,12 @@ export interface BreakingChange {
   // Which HCL block kind this change applies to. Undefined/omitted means it
   // applies to both the resource and data source blocks of the same name.
   blockKind?: 'resource' | 'data_source';
+  // Flag the block when the attribute is ABSENT (a newly required attribute)
+  // instead of when it is present.
+  whenMissing?: boolean;
+  // Validator severity override; defaults to error for renamed/removed and
+  // warning otherwise. Use 'error' when the old config can no longer plan.
+  severity?: 'error' | 'warning';
 }
 
 // v8.0.0 device assurance rewrite. Old flat tpsp_* attributes moved under
@@ -897,12 +903,22 @@ function deviceAssuranceChanges(platform: string, reshaped: string[], dtc: [stri
   const resource = `okta_policy_device_assurance_${platform}`;
   const required = `platform = "${platform.toUpperCase()}" is now required on ${resource}.`;
   return [
+    {
+      resource,
+      attribute: 'platform',
+      kind: 'requiredness_changed',
+      whenMissing: true,
+      severity: 'error',
+      note: `${required} It was computed before provider v8.0.0, so existing configs don't set it.`,
+      blockKind: 'resource',
+    },
     ...reshaped.map((attribute): BreakingChange => ({
       resource,
       attribute,
       kind: 'type_changed',
       note: `${DEVICE_ASSURANCE_SHAPE_NOTES[attribute]} (provider v8.0.0) ${required}`,
       blockKind: 'resource',
+      severity: 'error',
     })),
     ...dtc.map(([attribute, target]): BreakingChange => ({
       resource,
@@ -910,6 +926,7 @@ function deviceAssuranceChanges(platform: string, reshaped: string[], dtc: [stri
       kind: 'type_changed',
       note: `${attribute} moved to third_party_signal_providers { dtc { ${target} } } in provider v8.0.0. ${required}`,
       blockKind: 'resource',
+      severity: 'error',
     })),
   ];
 }
@@ -932,14 +949,35 @@ const PROFILE_ENROLLMENT_MOVES: [string, string][] = [
  * changes describe top-level attributes; without this, an already-migrated
  * config (e.g. v8.0.0 `actions { profile_enrollment { access = ... } }`) would
  * be flagged for the old top-level `access`.
+ *
+ * Braces inside "strings" and #, // comments are ignored, and depth never goes
+ * negative, so a stray brace in a description or comment can't hide or expose
+ * the wrong attributes. Iterates by UTF-16 index (not code point) so the output
+ * length always equals the input length.
  */
 export function maskNestedBlocks(body: string): string {
   let depth = 0;
+  let inString = false;
+  let inComment = false;
   let out = '';
-  for (const ch of body) {
-    if (ch === '}') depth -= 1;
-    out += depth > 0 && ch !== '\n' ? ' ' : ch;
-    if (ch === '{') depth += 1;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === '\n') {
+      inComment = false;
+      out += ch;
+      continue;
+    }
+    if (!inString && !inComment) {
+      if (ch === '#' || (ch === '/' && body[i + 1] === '/')) inComment = true;
+      else if (ch === '"') inString = true;
+      else if (ch === '}') depth = Math.max(0, depth - 1);
+    } else if (inString && ch === '"' && body[i - 1] !== '\\') {
+      inString = false;
+      out += depth > 0 ? ' ' : ch;
+      continue;
+    }
+    out += depth > 0 ? ' ' : ch;
+    if (ch === '{' && !inString && !inComment) depth += 1;
   }
   return out;
 }
@@ -1011,6 +1049,7 @@ export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]>
       kind: 'type_changed',
       note: `okta_policy_rule_profile_enrollment was rewritten in provider v8.0.0: ${attribute} moved to actions { profile_enrollment { ${target} } }. Also set type = "PROFILE_ENROLLMENT" and name = "Catch-all Rule", then terraform state rm and re-import the rule (<policy_id>/<rule_id>). The provider no longer sends defaults for access, email_verification or progressive_profiling_action — set them explicitly. terraform destroy now deletes the rule in Okta; use terraform state rm to stop managing it.`,
       blockKind: 'resource',
+      severity: 'error',
     })),
   ],
 };
