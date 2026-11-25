@@ -37,9 +37,49 @@ export function getVersionConstraint(version: string): string {
  * Version-specific resource config additions (HCL templates).
  * These get appended to the base RESOURCE_CONFIGS for the relevant resource type
  * when the selected version is >= the version they were introduced in.
+ * Set `until` for a template whose resource was removed or superseded: it is
+ * shown only for selected versions below `until`, so each version renders HCL
+ * that is valid for that version.
  */
-export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, { type: string; config: string }[]> = {
-  '6.6.1': [], // baseline — all base configs apply
+export interface VersionAddition {
+  type: string;
+  config: string;
+  until?: ProviderVersion;
+}
+
+export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition[]> = {
+  '6.6.1': [
+    {
+      type: 'devices',
+      until: '8.0.0',
+      config: `
+# data "okta_device_assurance_policy" "example" {
+#   name = "Any"
+# }
+`,
+    },
+    {
+      type: 'behaviors',
+      until: '8.0.0',
+      config: `
+# resource "okta_behavior" "new_device" {
+#   name           = "New Device Behavior"
+#   type           = "ANOMALOUS_DEVICE"
+#   number_of_authentications = 0
+#   location_granularity_type = "LAT_LONG"
+#   radius_from_location      = 20
+#   status         = "ACTIVE"
+# }
+`,
+    },
+    {
+      type: 'identitySources',
+      until: '6.11.0',
+      config: `
+# Identity sources require provider v6.11.0+. Select v6.11.0 or later for examples.
+`,
+    },
+  ],
 
   '6.7.0': [
     {
@@ -210,12 +250,19 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, { type: string;
 # Identity source resources (v6.11.0+)
 # resource "okta_identity_source_group" "example" {
 #   identity_source_id = "<identity_source_id>"
-#   name               = "My Group"
+#   external_id        = "<external_group_id>"
+#   profile {
+#     display_name = "Engineering"
+#   }
 # }
 #
 # resource "okta_identity_source_user" "example" {
 #   identity_source_id = "<identity_source_id>"
-#   external_id        = "user-external-id"
+#   id                 = "<external_user_id>"
+#   profile {
+#     user_name = "jdoe@example.com"
+#     email     = "jdoe@example.com"
+#   }
 # }
 #
 # resource "okta_identity_source_import" "trigger" {
@@ -223,11 +270,13 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, { type: string;
 # }
 #
 # Data sources for identity source inspection:
-# data "okta_identity_source_groups" "all" {
+# data "okta_identity_source_groups" "example" {
 #   identity_source_id = "<identity_source_id>"
+#   external_id        = "<external_group_id>"
 # }
-# data "okta_identity_source_users" "all" {
+# data "okta_identity_source_users" "example" {
 #   identity_source_id = "<identity_source_id>"
+#   external_id        = "<external_user_id>"
 # }
 `,
     },
@@ -675,13 +724,13 @@ export function getBreakingChangesForVersion(version: string): BreakingChange[] 
 
 /**
  * Get all version additions applicable for a given version (cumulative).
- * For v6.8.0, returns additions from 6.7.0 + 6.8.0.
+ * For v6.8.0, returns additions from 6.6.1–6.8.0, minus any whose `until` is <= 6.8.0.
  */
-export function getAdditionsForVersion(version: string): { type: string; config: string }[] {
-  const additions: { type: string; config: string }[] = [];
+export function getAdditionsForVersion(version: string): VersionAddition[] {
+  const additions: VersionAddition[] = [];
   for (const v of SUPPORTED_VERSIONS) {
-    if (compareVersions(v, version) <= 0 && v !== '6.6.1') {
-      additions.push(...VERSION_RESOURCE_ADDITIONS[v]);
+    if (compareVersions(v, version) <= 0) {
+      additions.push(...VERSION_RESOURCE_ADDITIONS[v].filter(a => !a.until || compareVersions(version, a.until) < 0));
     }
   }
   return additions;

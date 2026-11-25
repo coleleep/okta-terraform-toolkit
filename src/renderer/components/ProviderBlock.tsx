@@ -397,14 +397,6 @@ data "okta_auth_server" "default" {
 `,
 
   behaviors: `# ─── Behavior Detection Rules ───
-# resource "okta_behavior" "new_device" {
-#   name           = "New Device Behavior"
-#   type           = "ANOMALOUS_DEVICE"
-#   number_of_authentications = 0
-#   location_granularity_type = "LAT_LONG"
-#   radius_from_location      = 20
-#   status         = "ACTIVE"
-# }
 `,
 
   captchas: `# ─── CAPTCHA ───
@@ -422,10 +414,6 @@ data "okta_auth_server" "default" {
 `,
 
   devices: `# ─── Devices ───
-# data "okta_device_assurance_policy" "example" {
-#   name = "Any"
-# }
-#
 # Note: Device resources are primarily managed through Okta Verify and
 # device trust policies. Terraform manages device assurance policies.
 `,
@@ -557,21 +545,7 @@ data "okta_auth_server" "default" {
 # }
 `,
   identitySources: `# ─── Identity Sources ───
-# Identity sources allow Okta to source user profiles from external systems (v6.11.0+)
-
-# Data source: list groups from an identity source
-# data "okta_identity_source_users" "example" {
-#   identity_source_id = "<identity_source_id>"
-# }
-
-# Resource: manage identity source group membership
-# resource "okta_identity_source_group" "example" {
-#   identity_source_id = "<identity_source_id>"
-#   external_id        = "<external_group_id>"
-#   profile = {
-#     name = "Engineering"
-#   }
-# }
+# Identity sources allow Okta to source user profiles from external systems
 `,
 };
 
