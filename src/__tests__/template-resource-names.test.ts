@@ -4,12 +4,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { isKnownResource } from '../shared/schema-loader';
-import { DEFAULT_VERSION } from '../shared/versions';
+import { DEFAULT_VERSION, SUPPORTED_VERSIONS, getAdditionsForVersion } from '../shared/versions';
 
 const TEMPLATE_FILES = [
   'src/renderer/components/ProviderBlock.tsx',
   'src/renderer/components/BestPractices.tsx',
-  'src/shared/versions.ts',
+  // versions.ts is checked per version below: its templates are version-gated.
   'src/main/api/claude.ts',
 ];
 
@@ -36,6 +36,27 @@ describe('HCL template resource name accuracy', () => {
           expect(isKnownResource(DEFAULT_VERSION, name)).toBe(true);
         });
       }
+    });
+  }
+});
+
+// Base templates in ProviderBlock render for every selected version, and
+// version additions render from their version until `until`. Check each one
+// against every version it is actually shown for, not just DEFAULT_VERSION —
+// otherwise a resource added or removed mid-range ships broken HCL to anyone
+// who selects an older or newer version.
+describe('templates are valid for every version they render in', () => {
+  const baseContent = fs.readFileSync(path.join(root, 'src/renderer/components/ProviderBlock.tsx'), 'utf8');
+  const baseNames = extractOktaResourceNames(baseContent);
+
+  for (const version of SUPPORTED_VERSIONS) {
+    test(`base ProviderBlock templates exist in ${version}`, () => {
+      expect(baseNames.filter(n => !isKnownResource(version, n))).toEqual([]);
+    });
+
+    test(`version additions shown for ${version} exist in ${version}`, () => {
+      const names = extractOktaResourceNames(getAdditionsForVersion(version).map(a => a.config).join('\n'));
+      expect(names.filter(n => !isKnownResource(version, n))).toEqual([]);
     });
   }
 });

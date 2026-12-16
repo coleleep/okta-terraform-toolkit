@@ -73,6 +73,8 @@ function ImportSupportContent() {
             <tr className="bg-amber-50"><td className="p-2 font-mono">okta_identity_source_group_membership</td><td className="p-2 font-mono text-amber-800">identity_source_id/group_or_external_id/id <strong>(3-part)</strong></td></tr>
             <tr><td className="p-2 font-mono">okta_identity_source_group</td><td className="p-2 font-mono">identity_source_id/id</td></tr>
             <tr><td className="p-2 font-mono">okta_identity_source_user</td><td className="p-2 font-mono">identity_source_id/id</td></tr>
+            <tr><td className="p-2 font-mono">okta_collections_resource</td><td className="p-2 font-mono">collection_id/resource_id</td></tr>
+            <tr><td className="p-2 font-mono">okta_collections_assignment</td><td className="p-2 font-mono">collection_id/assignment_id</td></tr>
           </tbody>
         </table>
       </div>
@@ -85,6 +87,19 @@ function ImportSupportContent() {
         <code>okta_app_signon_policy_rules</code> (policy_id),{' '}
         <code>okta_app_signon_policy</code>, <code>okta_label</code>, <code>okta_group_memberships</code> (group_id).
       </P>
+      <P>
+        Added in provider v8.0.0, all importing by a single ID:{' '}
+        <code>okta_collection</code> (collection_id), <code>okta_authenticator_tac</code> (authenticator_id),{' '}
+        <code>okta_policy_device_assurance_*</code> (policy_id), <code>okta_behavior_anomalous_device</code>,{' '}
+        <code>okta_behavior_anomalous_ip</code>, <code>okta_behavior_anomalous_location</code>,{' '}
+        <code>okta_behavior_velocity</code> (behavior_id) and <code>okta_device_posture_check</code> (check ID).
+        The behavior and device posture check docs have no Import section, but the provider implements import for them.
+      </P>
+      <Caution>
+        <code>okta_policy_rule_profile_enrollment</code> (v8.0.0+): a profile enrollment policy has one rule, the Catch-all Rule.
+        <strong> Import it</strong> (<code>policy_id/rule_id</code>) rather than relying on create, and use{' '}
+        <code>terraform state rm</code> — not destroy — to stop managing it.
+      </Caution>
     </>
   );
 }
@@ -110,6 +125,8 @@ function DestroyBehaviorContent() {
           <li><code>okta_resource_owner</code> — governance resource</li>
           <li><code>okta_request_setting_organization</code> — governance resource</li>
           <li><code>okta_request_setting_resource</code> — governance resource</li>
+          <li><code>okta_authenticator_tac</code> — authenticators can't be deleted (v8.0.0+)</li>
+          <li><code>okta_policy_rule_profile_enrollment</code> — <strong>provider v7.1.0 and earlier only</strong>. From v8.0.0, destroy deletes the rule in Okta; use <code>terraform state rm</code> to stop managing it</li>
         </ul>
       </Warning>
 

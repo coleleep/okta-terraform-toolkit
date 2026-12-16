@@ -16,8 +16,8 @@ describe('v7.1.0 version registration', () => {
     expect(SUPPORTED_VERSIONS).toContain('7.1.0');
   });
 
-  it('DEFAULT_VERSION is 7.1.0', () => {
-    expect(DEFAULT_VERSION).toBe('7.1.0');
+  it('DEFAULT_VERSION is the newest supported version', () => {
+    expect(DEFAULT_VERSION).toBe(SUPPORTED_VERSIONS[SUPPORTED_VERSIONS.length - 1]);
   });
 
   it('isAvailableIn returns true for 7.1.0 in 7.1.0, false in 7.0.0', () => {

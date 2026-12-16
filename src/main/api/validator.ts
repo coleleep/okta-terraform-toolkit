@@ -3,7 +3,7 @@ import { VaultEntry, VaultResult, Finding, ValidatorAnalysis } from '../../share
 import { loadSchema } from '../../shared/schema-loader';
 import type { ProviderSchema, ResourceSchema } from '../../shared/provider-schemas/schema-types';
 import { vaultProject } from './redact-vault';
-import { getBreakingChangesForVersion, BreakingChange } from '../../shared/versions';
+import { getBreakingChangesForVersion, BreakingChange, maskNestedBlocks } from '../../shared/versions';
 
 function extractResourceTypes(files: Record<string, string>): string[] {
   const types = new Set<string>();
@@ -87,13 +87,13 @@ function findBreakingChangeFindings(
         // attribute name appearing inside an unrelated string value on the
         // same line (e.g. description = "status = active for onboarding").
         const attrRegex = new RegExp(`^\\s*${change.attribute}\\s*=`, 'm');
-        if (!attrRegex.test(block.body)) continue;
+        if (attrRegex.test(maskNestedBlocks(block.body)) === Boolean(change.whenMissing)) continue;
 
         idCounter += 1;
         findings.push({
           id: `breaking-change-${idCounter}`,
           category: 'correctness',
-          severity: change.kind === 'removed' || change.kind === 'renamed' ? 'error' : 'warning',
+          severity: change.severity ?? (change.kind === 'removed' || change.kind === 'renamed' ? 'error' : 'warning'),
           file: filename,
           resourceAddress: block.blockKind === 'data_source'
             ? `data.${block.type}.${block.name}`
@@ -103,7 +103,9 @@ function findBreakingChangeFindings(
               ? `${change.attribute} renamed to ${change.replacement}`
               : change.kind === 'removed'
                 ? `${change.attribute} is no longer settable`
-                : `${change.attribute} changed`,
+                : change.whenMissing
+                  ? `${change.attribute} is now required`
+                  : `${change.attribute} changed`,
           explanation: change.note,
           originalSnippet: '',
           fixedSnippet: '',
