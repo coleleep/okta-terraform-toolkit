@@ -24,6 +24,12 @@ npm run dev
 
 `npm run dev` watches `src/` and restarts the app whenever a rebuild lands in `dist/`, so both main-process and renderer changes take effect without quitting. Use `npm start` for a one-off build and launch with no watching.
 
+## Supported Okta Provider Versions
+
+6.6.1 through 8.1.0 (8.1.0 is the default). Pick the provider version in the app and OTTO generates templates, validation, and migration hints for that version only — each HCL example appears only for versions where its resources exist, so you can flip versions to reproduce a customer's setup. Provider v7.0.0 and v8.0.0 include breaking changes; the Validate and Sync tabs flag affected attributes, and the **Learn** tab lists them under Provider Upgrades.
+
+A daily workflow snapshots new provider releases. The version-specific notes, templates, and Learn content are filled in by hand afterwards — see [docs/DEVELOPING.md](docs/DEVELOPING.md). Per-version details are in [docs/FEATURES.md](docs/FEATURES.md).
+
 ## Connect to Your Org (optional)
 
 Only needed to probe an org's live rate limits, count its resources, or sync between orgs. Debug, Validate, Learn, and Rate Limits all work without it.

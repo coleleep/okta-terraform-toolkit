@@ -496,6 +496,13 @@ terraform apply -parallelism=2 2>&1 | tee terraform.log
 grep "429" terraform.log
 grep "X-Rate-Limit" terraform.log`}</Code>
 
+      <Caution>
+        With OAuth <code className="bg-gray-100 px-1 rounded">private_key_jwt</code> and DPoP-bound access tokens, applies under load could fail with{' '}
+        <code className="bg-gray-100 px-1 rounded">empty access token</code> or <code className="bg-gray-100 px-1 rounded">The DPoP proof JWT has already been used</code> on provider
+        versions before <strong>8.0.0</strong>. v8.0.0 handles 429s on the token request, builds a fresh DPoP proof for every retry,
+        and shares one token request across concurrent calls. Upgrade before lowering parallelism to work around it.
+      </Caution>
+
       <Tip>
         The Config tab in this tool calculates optimal parallelism based on your actual rate limits and workload. Use it instead of guessing.
       </Tip>
@@ -545,6 +552,32 @@ function ErrorsContent() {
         <li>If persistent, check for dependency ordering issues</li>
       </UL>
 
+      <H3>empty access token / DPoP proof JWT has already been used</H3>
+      <P><strong>Cause:</strong> OAuth with <code className="bg-gray-100 px-1 rounded">private_key_jwt</code> and DPoP-bound tokens, under load, on provider versions before 8.0.0. Token requests did not handle 429s and reused DPoP proofs on retry.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.0.0 or later</li>
+        <li>Until then, reduce parallelism so token requests don&apos;t collide</li>
+      </UL>
+
+      <H3>Destroy fails because the object is already gone</H3>
+      <P><strong>Cause:</strong> <code className="bg-gray-100 px-1 rounded">okta_group</code>, <code className="bg-gray-100 px-1 rounded">okta_app_group_assignment</code> and <code className="bg-gray-100 px-1 rounded">okta_app_user</code> treated a 404 on delete as a failure before 8.0.0. This happens when Okta already removed the object, for example by cascade-deleting an app assignment.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.0.0 or later — a 404 on delete is now treated as success</li>
+        <li>Until then, <code className="bg-gray-100 px-1 rounded">terraform state rm</code> the resource and re-run</li>
+      </UL>
+
+      <H3>okta_campaign fails to read (Campaign Staging)</H3>
+      <P><strong>Cause:</strong> In orgs with Campaign Staging enabled, reading a campaign in a <code className="bg-gray-100 px-1 rounded">STAGING_*</code> state failed on provider versions before 8.1.0, which broke plan and apply.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.1.0 or later. No config changes are needed.</li>
+      </UL>
+
+      <H3>okta_app_oauth: &quot;Invalid address to set&quot;</H3>
+      <P><strong>Cause:</strong> Refreshing or importing an app that has an inline JWKS encryption key, on provider versions before 8.0.0.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.0.0 or later. Inline <code className="bg-gray-100 px-1 rounded">jwks</code> keys now also accept <code className="bg-gray-100 px-1 rounded">use</code> (<code className="bg-gray-100 px-1 rounded">sig</code> or <code className="bg-gray-100 px-1 rounded">enc</code>) and keep it across applies.</li>
+      </UL>
+
       <H3>E0000015 — Feature Not Licensed</H3>
       <P><strong>Cause:</strong> Attempting to manage a feature (e.g., Realms, Device Trust) not enabled on your Okta org.</P>
       <UL>
@@ -580,7 +613,7 @@ terraform {
   required_providers {
     okta = {
       source  = "okta/okta"
-      version = "~> 4.12.0"  # Only allow patch updates
+      version = "~> 8.1.0"  # Only allow patch updates (>= 8.1.0, < 8.2.0)
     }
   }
 }`}</Code>
@@ -595,11 +628,35 @@ terraform {
         <li><strong>6.</strong> Apply to production</li>
       </UL>
 
+      <H3>Recent Breaking Changes</H3>
+      <P>
+        OTTO&apos;s Validate and Sync tabs flag the attributes below when you target the version that changed them.
+        Pick the provider version in the app to see only what applies.
+      </P>
+      <P><strong>v8.0.0</strong></P>
+      <UL>
+        <li><code className="bg-gray-100 px-1 rounded">okta_policy_device_assurance_android</code>, <code className="bg-gray-100 px-1 rounded">_chromeos</code>, <code className="bg-gray-100 px-1 rounded">_ios</code>, <code className="bg-gray-100 px-1 rounded">_macos</code>, <code className="bg-gray-100 px-1 rounded">_windows</code>: rewritten. <code className="bg-gray-100 px-1 rounded">platform</code> is now required; <code className="bg-gray-100 px-1 rounded">os_version</code>, <code className="bg-gray-100 px-1 rounded">disk_encryption_type</code> and <code className="bg-gray-100 px-1 rounded">screenlock_type</code> (renamed <code className="bg-gray-100 px-1 rounded">screen_lock_type</code>) are blocks; flat <code className="bg-gray-100 px-1 rounded">tpsp_*</code> attributes move under <code className="bg-gray-100 px-1 rounded">third_party_signal_providers</code> &rarr; <code className="bg-gray-100 px-1 rounded">dtc</code>.</li>
+        <li><code className="bg-gray-100 px-1 rounded">okta_device_assurance_policy</code> data source removed — use the per-platform <code className="bg-gray-100 px-1 rounded">okta_policy_device_assurance_*</code> data sources.</li>
+        <li><code className="bg-gray-100 px-1 rounded">okta_policy_rule_profile_enrollment</code>: settings move under <code className="bg-gray-100 px-1 rounded">actions</code> &rarr; <code className="bg-gray-100 px-1 rounded">profile_enrollment</code> and <code className="bg-gray-100 px-1 rounded">type</code> is required. Record the rule&apos;s <code className="bg-gray-100 px-1 rounded">ui_schema_id</code> before upgrading.</li>
+        <li><code className="bg-gray-100 px-1 rounded">okta_behavior</code> is deprecated in favor of the typed <code className="bg-gray-100 px-1 rounded">okta_behavior_*</code> resources. State is not migrated automatically.</li>
+      </UL>
+      <P><strong>v7.0.0</strong></P>
+      <UL>
+        <li><code className="bg-gray-100 px-1 rounded">okta_threat_insight_settings</code>: <code className="bg-gray-100 px-1 rounded">network_excludes</code> renamed <code className="bg-gray-100 px-1 rounded">exclude_zones</code></li>
+        <li><code className="bg-gray-100 px-1 rounded">okta_role_subscription</code>: <code className="bg-gray-100 px-1 rounded">role_type</code> renamed <code className="bg-gray-100 px-1 rounded">role_ref</code>; <code className="bg-gray-100 px-1 rounded">status</code> is now read-only</li>
+        <li><code className="bg-gray-100 px-1 rounded">okta_template_sms</code>: <code className="bg-gray-100 px-1 rounded">translations</code> changed from repeated blocks to a single map (manual migration)</li>
+      </UL>
+
+      <Warning>
+        From v8.0.0, <code className="bg-gray-100 px-1 rounded">terraform destroy</code> on <code className="bg-gray-100 px-1 rounded">okta_policy_rule_profile_enrollment</code> <strong>deletes the rule in Okta</strong>.
+        Before v8.0.0 it only removed it from state. To stop managing the default rule without touching it, use <code className="bg-gray-100 px-1 rounded">terraform state rm</code> first.
+      </Warning>
+
       <H3>Rollback</H3>
       <Code>{`# Revert version pin
 okta = {
   source  = "okta/okta"
-  version = "= 4.11.0"  # Exact previous version
+  version = "= 8.0.0"  # Exact previous version
 }
 
 # Re-initialize
@@ -609,7 +666,7 @@ terraform init -upgrade
 terraform plan`}</Code>
 
       <Caution>
-        Major version upgrades (e.g., 3.x → 4.x) often include state migrations and resource renames. These are harder to roll back. Test thoroughly in a non-production org before upgrading production.
+        Major version upgrades (e.g., 7.x → 8.x) often include state migrations and resource renames. These are harder to roll back. Test thoroughly in a non-production org before upgrading production.
       </Caution>
     </>
   );
@@ -672,6 +729,34 @@ resource "okta_auth_server_policy_rule" "rule_3" {
   depends_on = [okta_auth_server_policy_rule.rule_2]
   priority   = 3
 }`}</div>
+
+      <H3>Device Assurance Policies (v8.0.0+)</H3>
+      <UL>
+        <li><code className="bg-gray-100 px-1 rounded">platform</code> is required and must match the resource (<code className="bg-gray-100 px-1 rounded">&quot;ANDROID&quot;</code>, <code className="bg-gray-100 px-1 rounded">&quot;CHROMEOS&quot;</code>, <code className="bg-gray-100 px-1 rounded">&quot;IOS&quot;</code>, <code className="bg-gray-100 px-1 rounded">&quot;MACOS&quot;</code> or <code className="bg-gray-100 px-1 rounded">&quot;WINDOWS&quot;</code>).</li>
+        <li><code className="bg-gray-100 px-1 rounded">grace_period</code> supports <code className="bg-gray-100 px-1 rounded">BY_DURATION</code> (for example <code className="bg-gray-100 px-1 rounded">P30D</code>). <code className="bg-gray-100 px-1 rounded">BY_DATE_TIME</code> is not supported yet — reading such a policy fails.</li>
+        <li><code className="bg-gray-100 px-1 rounded">disk_encryption_type</code> values differ by platform in the Okta API: <code className="bg-gray-100 px-1 rounded">ALL_INTERNAL_VOLUMES</code> or <code className="bg-gray-100 px-1 rounded">SYSTEM_VOLUME</code> for macOS and Windows; <code className="bg-gray-100 px-1 rounded">FULL</code> or <code className="bg-gray-100 px-1 rounded">USER</code> for Android. The iOS resource has no <code className="bg-gray-100 px-1 rounded">disk_encryption_type</code>.</li>
+        <li><code className="bg-gray-100 px-1 rounded">created_date</code> and <code className="bg-gray-100 px-1 rounded">last_update</code> are no longer exposed on the resources.</li>
+      </UL>
+
+      <H3>Profile Enrollment Rule (v8.0.0+)</H3>
+      <UL>
+        <li>A profile enrollment policy has exactly one rule (the Catch-all Rule). <strong>Import it</strong> (<code className="bg-gray-100 px-1 rounded">policy_id/rule_id</code>) rather than relying on create.</li>
+        <li>The provider no longer sends defaults for <code className="bg-gray-100 px-1 rounded">access</code>, <code className="bg-gray-100 px-1 rounded">email_verification</code>, <code className="bg-gray-100 px-1 rounded">progressive_profiling_action</code> or <code className="bg-gray-100 px-1 rounded">profile_attributes.required</code>. Set what you want to keep managing explicitly.</li>
+        <li>Setting <code className="bg-gray-100 px-1 rounded">scopes</code> on a pre-registration inline hook now manages them: any other scopes on the rule are removed.</li>
+      </UL>
+
+      <H3>Behavior Rules (v8.0.0+)</H3>
+      <UL>
+        <li>Use the typed <code className="bg-gray-100 px-1 rounded">okta_behavior_anomalous_device</code>, <code className="bg-gray-100 px-1 rounded">_anomalous_ip</code>, <code className="bg-gray-100 px-1 rounded">_anomalous_location</code> and <code className="bg-gray-100 px-1 rounded">okta_behavior_velocity</code>. <code className="bg-gray-100 px-1 rounded">okta_behavior</code> still works but is deprecated.</li>
+        <li>Existing state is not migrated. <code className="bg-gray-100 px-1 rounded">terraform state rm</code> the old resource and import the rule into the typed one by its behavior ID.</li>
+        <li>Don&apos;t manage the same behavior rule with both the old and the typed resource.</li>
+      </UL>
+
+      <H3>Temporary Access Code Authenticator (v8.0.0+)</H3>
+      <UL>
+        <li>An org has one TAC authenticator. Creating <code className="bg-gray-100 px-1 rounded">okta_authenticator_tac</code> fails with <code className="bg-gray-100 px-1 rounded">409 Conflict</code> if it already exists — import it by authenticator ID instead (the <code className="bg-gray-100 px-1 rounded">okta_authenticator</code> data source with <code className="bg-gray-100 px-1 rounded">key = &quot;tac&quot;</code> finds the ID).</li>
+        <li>Authenticators can&apos;t be deleted: <code className="bg-gray-100 px-1 rounded">terraform destroy</code> only removes it from state.</li>
+      </UL>
 
       <H3>SMS Templates</H3>
       <UL>
