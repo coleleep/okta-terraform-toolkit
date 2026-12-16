@@ -15,6 +15,7 @@ import schema_raw_6_15_0 from './provider-schemas/6.15.0.json';
 import schema_raw_7_0_0 from './provider-schemas/7.0.0.json';
 import schema_raw_7_1_0 from './provider-schemas/7.1.0.json';
 import schema_raw_8_0_0 from './provider-schemas/8.0.0.json';
+import schema_raw_8_1_0 from './provider-schemas/8.1.0.json';
 
 const SCHEMAS: Record<string, ProviderSchema> = {
   '6.6.1': schema_raw_6_6_1 as unknown as ProviderSchema,
@@ -30,6 +31,7 @@ const SCHEMAS: Record<string, ProviderSchema> = {
   '7.0.0': schema_raw_7_0_0 as unknown as ProviderSchema,
   '7.1.0': schema_raw_7_1_0 as unknown as ProviderSchema,
   '8.0.0': schema_raw_8_0_0 as unknown as ProviderSchema,
+  '8.1.0': schema_raw_8_1_0 as unknown as ProviderSchema,
 };
 
 export function loadSchema(version: string): ProviderSchema {
