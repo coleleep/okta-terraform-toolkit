@@ -1,6 +1,6 @@
-export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0'] as const;
+export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0', '8.1.0'] as const;
 export type ProviderVersion = (typeof SUPPORTED_VERSIONS)[number];
-export const DEFAULT_VERSION: ProviderVersion = '8.0.0';
+export const DEFAULT_VERSION: ProviderVersion = '8.1.0';
 
 /**
  * Compare two semver strings. Returns -1 if a < b, 0 if equal, 1 if a > b.
@@ -721,6 +721,8 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition
     },
   ],
 
+  '8.1.0': [],
+
 };
 
 /**
@@ -835,6 +837,9 @@ export const VERSION_ATTRIBUTE_NOTES: Record<ProviderVersion, string[]> = {
     'okta_post_auth_session_policy_rule: new optional priority; updates now send it, so priority no longer increases on every apply. okta_session_violation_policy_rule: an unset priority is no longer sent as 0.',
     'okta_group, okta_app_group_assignment, okta_app_user: delete treats 404 as success, so destroy no longer fails when Okta already removed the object (e.g. cascade-deleted app assignments).',
     'Provider auth: with private_key_jwt and DPoP-bound access tokens, applies under load no longer fail with "empty access token" or "The DPoP proof JWT has already been used". Token requests now retry 429s with a fresh DPoP proof and concurrent requests share one token request. Customers hitting these errors under parallelism should upgrade before lowering parallelism or max_retries workarounds.',
+  ],
+  '8.1.0': [
+    'okta_campaign (resource and data source): reading a campaign in a Campaign Staging state (STAGING_ELIGIBLE, STAGING_IN_PROGRESS, STAGING_READY, STAGING_FAILED, STAGING_OUTDATED) no longer fails. On v8.0.0 and earlier the Governance SDK rejected these statuses, which (per the release notes) broke every plan and apply in orgs with Campaign Staging enabled. Upgrading to v8.1.0 is the fix; no config changes are needed and the schema only gains documentation of the status values.',
   ],
 };
 
@@ -1052,6 +1057,7 @@ export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]>
       severity: 'error',
     })),
   ],
+  '8.1.0': [],
 };
 
 /**

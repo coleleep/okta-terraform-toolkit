@@ -98,9 +98,13 @@ Upload `.tf`, `.tfstate`, or `.tfvars` files and validate them for correctness a
 
 ## Supported Provider Versions
 
-6.6.1 through 8.0.0 (8.0.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 and v8.0.0 include breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
+6.6.1 through 8.1.0 (8.1.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 and v8.0.0 include breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
 
 Generated HCL templates are version-exact: each template renders only for the provider versions where its resources exist, so switching the selected version to repro a customer's setup shows only HCL valid for that version (for example, `data "okta_device_assurance_policy"` appears for 6.6.1–7.1.0 and the per-platform `okta_policy_device_assurance_*` example from 8.0.0).
+
+**v8.1.0 changes** (no breaking changes, no new resources):
+
+- `okta_campaign` (resource and data source): reading a campaign in a Campaign Staging state (`STAGING_*`) no longer fails. On v8.0.0 and earlier this broke plan and apply in orgs with Campaign Staging enabled. OTTO's AI solution builder knows about it, so it recommends upgrading to 8.1.0 for those orgs.
 
 **v8.0.0 breaking changes:**
 
