@@ -1,6 +1,6 @@
-export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0', '8.1.0'] as const;
+export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0', '8.1.0', '8.2.0'] as const;
 export type ProviderVersion = (typeof SUPPORTED_VERSIONS)[number];
-export const DEFAULT_VERSION: ProviderVersion = '8.1.0';
+export const DEFAULT_VERSION: ProviderVersion = '8.2.0';
 
 /**
  * Compare two semver strings. Returns -1 if a < b, 0 if equal, 1 if a > b.
@@ -723,6 +723,8 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition
 
   '8.1.0': [],
 
+  '8.2.0': [],
+
 };
 
 /**
@@ -841,6 +843,7 @@ export const VERSION_ATTRIBUTE_NOTES: Record<ProviderVersion, string[]> = {
   '8.1.0': [
     'okta_campaign (resource and data source): reading a campaign in a Campaign Staging state (STAGING_ELIGIBLE, STAGING_IN_PROGRESS, STAGING_READY, STAGING_FAILED, STAGING_OUTDATED) no longer fails. On v8.0.0 and earlier the Governance SDK rejected these statuses, which (per the release notes) broke every plan and apply in orgs with Campaign Staging enabled. Upgrading to v8.1.0 is the fix; no config changes are needed and the schema only gains documentation of the status values.',
   ],
+  '8.2.0': [],
 };
 
 /**
@@ -1058,6 +1061,7 @@ export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]>
     })),
   ],
   '8.1.0': [],
+  '8.2.0': [],
 };
 
 /**
