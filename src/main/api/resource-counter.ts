@@ -1,3 +1,4 @@
+import type { AxiosResponse } from 'axios';
 import { getClient } from './auth';
 import { ResourceCount, ManagedResourceType } from '../../shared/types';
 import { RESOURCE_TYPES, PROBE_TIMEOUT_MS } from '../../shared/constants';
@@ -18,8 +19,10 @@ async function countResource(type: ManagedResourceType): Promise<CountResult> {
   let nextUrl: string | null = baseEndpoint;
 
   while (nextUrl) {
-    const response = await client.get(nextUrl, { timeout: PROBE_TIMEOUT_MS });
-    const items = Array.isArray(response.data) ? response.data : [];
+    const response: AxiosResponse = await client.get(nextUrl, { timeout: PROBE_TIMEOUT_MS });
+    // Most APIs return a bare array; the AI Agents V2 API returns { data: [...], _links: { next } }
+    const body: unknown[] | { data?: unknown[]; _links?: { next?: string | { href?: string } } } = response.data;
+    const items = (Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []) as { id?: string }[];
     total += items.length;
 
     // Grab the first resource ID for sub-resource probing
@@ -39,6 +42,17 @@ async function countResource(type: ManagedResourceType): Promise<CountResult> {
         }
         continue;
       }
+    }
+    const halNext: string | { href?: string } | undefined = Array.isArray(body) ? undefined : body?._links?.next;
+    const halNextUrl: string | undefined = typeof halNext === 'string' ? halNext : halNext?.href;
+    if (halNextUrl) {
+      try {
+        const url: URL = new URL(halNextUrl);
+        nextUrl = url.pathname + url.search;
+      } catch {
+        nextUrl = halNextUrl;
+      }
+      continue;
     }
     nextUrl = null;
   }

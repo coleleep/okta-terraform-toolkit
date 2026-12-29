@@ -104,7 +104,7 @@ Generated HCL templates are version-exact: each template renders only for the pr
 
 **v8.2.0 changes** (no breaking changes; schema is purely additive, 28 new resources and 62 new data sources):
 
-- New Okta for AI Agents resources and data sources (`okta_ai_agent`, `okta_mcp_server`, `okta_agent_gateway`, `okta_connection`, credentials resources, and more). OTTO's AI solution builder knows about them; there is no AI Agents resource category yet, so they have no HCL template.
+- New **Okta for AI Agents** resource category (`okta_ai_agent`, `okta_mcp_server`, `okta_agent_gateway`, `okta_connection`, credentials resources and more): counted and rate-limit probed against the AI Agents V2 API, with scope and admin role recommendations (see Resource Coverage). No HCL templates yet.
 - HCL templates (version-gated to 8.2.0+) for `okta_behavior_new_asn`, the org-wide Attack Protection settings (`okta_attack_protection_authenticator_settings`, `okta_user_lockout_settings`, `okta_breached_credential_protection`), `okta_first_party_app_settings`, `okta_app_interclient_trust`, and `okta_certificate_authority_mapping`.
 - New provider argument `app_read_batching` (default `false`) batches app assignment and push-group reads for configs with many groups per app.
 - Fixes the AI solution builder can cite: `okta_authenticator` unmodeled `settings` keys no longer reset on update, parallel `*_schema_property` writes are serialized, and `okta_idp_oidc` no longer panics at plan time when `slo_url` or `participate_slo` is unknown.
@@ -281,6 +281,19 @@ If you need to point OTTO at a different endpoint or use a custom API key (e.g.,
 - Custom Roles, Profile Mappings, Brands
 - Governance (campaigns, entitlements, labels, resource owners, access requests)
 - Identity Sources, Authenticators (including WebAuthn custom AAGUID management)
+- Okta for AI Agents (AI agents, credentials, providers, MCP servers, API servers, A2A servers, Agent Gateways, connections, delegation links)
+
+Every resource in the newest supported provider version is mapped to a category (`resource-dictionary-parity.test.ts` enforces it), so search, the AI solution builder and rate-limit buckets cover the whole provider. HCL templates cover a subset.
+
+**Okta for AI Agents scopes and roles.** Per Okta's [Terraform O4AA guide](https://developer.okta.com/docs/guides/terraform-o4aa-resources/main/), OTTO recommends `okta.aiAgents.*` plus the resource-server families (`okta.resourceServers.mcpServers.*`, `.apiServers.*`, `.clientAuthSettings.*`, `.virtualMcpServers.*`) and `okta.authorizationServers.read`. Admin role:
+
+| Selection | Recommended role |
+|---|---|
+| AI Agents only, import / create / update | AI Agent Admin |
+| AI Agents with any other category | Super Admin (or AI Agent Admin alongside the other role) |
+| AI Agents, full lifecycle | Super Admin — `terraform destroy` deactivates the agent first, and Okta documents deactivation as Super Admin |
+
+OTTO also notes that binding an agent to an existing app needs `okta.apps.manage` and Application Admin, and that manually added MCP servers may need Super Admin. Custom roles aren't recommended because Okta doesn't document the permission keys.
 
 ## Testing
 

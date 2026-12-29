@@ -59,6 +59,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          # A previous run already opened the PR (e.g. it's waiting on CI or a human). Don't fail daily.
+          if git ls-remote --exit-code --heads origin schema/${{ steps.check.outputs.latest }} >/dev/null; then
+            echo "::notice::schema/${{ steps.check.outputs.latest }} already exists — its PR is still open. Map new resources on that branch so CI passes."
+            exit 0
+          fi
           git checkout -b schema/${{ steps.check.outputs.latest }}
           git add src/shared/provider-schemas/${{ steps.check.outputs.latest }}.json \
                   src/shared/schema-loader.ts \

@@ -308,6 +308,45 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
   { terraformResource: 'okta_bot_protection', parentType: 'orgSettings', parentLabel: 'Org Settings' },
   { terraformResource: 'okta_breached_credential_protection', parentType: 'orgSettings', parentLabel: 'Org Settings' },
   { terraformResource: 'okta_first_party_app_settings', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_certificate_authority_mapping', parentType: 'devices', parentLabel: 'Devices' },
+  // Directory agents have no category of their own; Org Settings is the closest fit.
+  { terraformResource: 'okta_agent_pools_updates_setting', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+
+  // ─── Okta for AI Agents (v8.2.0) ───
+  { terraformResource: 'okta_ai_agent', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agent_provider', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_credentials_jwk_ec', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_credentials_jwk_rsa', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_credentials_jwks_uri', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_credentials_public_key_mode', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_credentials_secret', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_ai_agents_schema_default', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_delegation_link', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_connection', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_mcp_server', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_mcp_servers_authorization_server', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_api_server', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_api_servers_authorization_server', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_a2a_servers_authorization_server', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_client_auth_setting', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+  { terraformResource: 'okta_agent_gateway', parentType: 'aiAgents', parentLabel: 'AI Agents' },
+
+  // ─── Previously unmapped (pre-8.2.0) ───
+  { terraformResource: 'okta_org_captcha', parentType: 'captchas', parentLabel: 'CAPTCHAs' },
+  { terraformResource: 'okta_user_subscription', parentType: 'users', parentLabel: 'Users' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_access_certifications_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_access_requests_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_api_access_management_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_app_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_custom', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_group_membership_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_help_desk_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_org_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_read_only_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_report_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_super_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_user_admin', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_oauth2_v1_clients_role_workflows_admin', parentType: 'applications', parentLabel: 'Applications' },
 ];
 
 /**

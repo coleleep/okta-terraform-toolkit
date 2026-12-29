@@ -110,7 +110,8 @@ export type ManagedResourceType =
   | 'pushProviders'
   | 'orgSettings'
   | 'governance'
-  | 'identitySources';
+  | 'identitySources'
+  | 'aiAgents';
 
 export type OperationType = 'import' | 'create' | 'update' | 'full_lifecycle';
 

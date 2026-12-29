@@ -49,6 +49,8 @@ export const PROBE_ENDPOINTS: ProbeEndpointDef[] = [
   { endpoint: '/api/v1/api-tokens?limit=1', label: 'API Tokens' },
   // Governance (OIG)
   { endpoint: '/api/v1/governance/campaigns?limit=1', label: 'Governance' },
+  // Okta for AI Agents
+  { endpoint: '/workload-principals/api/v2/ai-agents?limit=1', label: 'AI Agents' },
 ];
 
 export const TERRAFORM_DEFAULTS: TerraformProviderConfig = {
@@ -74,7 +76,7 @@ export interface ResourceTypeDef {
   label: string;
   countEndpoint: string;
   probeLabel: string;
-  category: 'core' | 'security' | 'infrastructure' | 'hooks' | 'advanced' | 'org' | 'governance';
+  category: 'core' | 'security' | 'infrastructure' | 'hooks' | 'advanced' | 'org' | 'governance' | 'aiAgents';
 }
 
 export const RESOURCE_TYPES: ResourceTypeDef[] = [
@@ -111,6 +113,8 @@ export const RESOURCE_TYPES: ResourceTypeDef[] = [
   { type: 'orgSettings', label: 'Org Settings', countEndpoint: '/api/v1/org', probeLabel: 'Org Settings', category: 'org' },
   // Governance (requires OIG license)
   { type: 'governance', label: 'Governance', countEndpoint: '/api/v1/governance/campaigns?limit=1', probeLabel: 'Governance', category: 'governance' },
+  // Okta for AI Agents. No limit=1: the counter rewrites it to limit=200 and this API's max page size is undocumented.
+  { type: 'aiAgents', label: 'AI Agents', countEndpoint: '/workload-principals/api/v2/ai-agents', probeLabel: 'AI Agents', category: 'aiAgents' },
 ];
 
 export const RESOURCE_CATEGORIES: { key: string; label: string }[] = [
@@ -121,6 +125,7 @@ export const RESOURCE_CATEGORIES: { key: string; label: string }[] = [
   { key: 'advanced', label: 'Advanced' },
   { key: 'org', label: 'Org Settings' },
   { key: 'governance', label: 'Governance (OIG)' },
+  { key: 'aiAgents', label: 'Okta for AI Agents' },
 ];
 
 // Thresholds for volume-based recommendation adjustments

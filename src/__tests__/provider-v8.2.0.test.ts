@@ -141,10 +141,11 @@ describe('v8.2.0 schema ground truth', () => {
 });
 
 describe('v8.2.0 resource dictionary', () => {
-  it('every v8.2.0 dictionary entry is a real 8.2.0 resource', () => {
-    const next = loadSchema('8.2.0').resource_schemas;
-    const added = RESOURCE_DICTIONARY.slice(-9);
-    expect(added[0].terraformResource).toBe('okta_behavior_new_asn');
-    for (const e of added) expect(next[e.terraformResource]).toBeDefined();
+  it('maps every resource new in 8.2.0', () => {
+    const prev = loadSchema('8.1.0').resource_schemas;
+    const mapped = new Set(RESOURCE_DICTIONARY.map(e => e.terraformResource));
+    const added = Object.keys(loadSchema('8.2.0').resource_schemas).filter(r => !prev[r]);
+    expect(added.length).toBe(28);
+    expect(added.filter(r => !mapped.has(r))).toEqual([]);
   });
 });
