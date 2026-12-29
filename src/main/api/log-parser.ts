@@ -6,18 +6,20 @@ import { LogAnalysis, LogEndpointStats, LogIssue, LogErrorDetail } from '../../s
 const OKTA_ID_RE = /\/[0-9a-zA-Z]{18,}/g;
 
 function normalizeEndpoint(url: string): string {
-  // Extract path from full URL
-  const match = url.match(/\/api\/v1\/.+/) ?? url.match(/\/oauth2\/.+/);
-  if (!match) return url;
-  let path = match[0];
+  // Extract path from full URL. Unrecognised paths still lose the host: the pattern
+  // becomes a label and part of the AI prompt, and redaction misses non-okta.com hosts.
+  const match = url.match(/\/api\/v1\/.+/) ?? url.match(/\/workload-principals\/api\/v2\/.+/) ?? url.match(/\/oauth2\/.+/);
+  let path = match ? match[0] : url.replace(/^https?:\/\/[^/?#]*/, '');
   // Remove query params
-  path = path.split('?')[0];
+  path = path.split('?')[0] || '/';
   // Replace Okta IDs with {id}
   path = path.replace(OKTA_ID_RE, '/{id}');
   return path;
 }
 
 function labelForPattern(pattern: string): string {
+  if (pattern.startsWith('/workload-principals/api/v2/ai-agents/{id}')) return 'AI Agent (single)';
+  if (pattern.startsWith('/workload-principals/api/v2/ai-agents')) return 'AI Agents';
   if (pattern.includes('/apps/{id}/users/{id}')) return 'App User (single)';
   if (pattern.includes('/apps/{id}/users')) return 'App User Assignments';
   if (pattern.includes('/apps/{id}/groups/{id}')) return 'App Group (single)';

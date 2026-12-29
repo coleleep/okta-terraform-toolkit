@@ -49,7 +49,7 @@ export default function AuthRecommendations() {
           <p className="text-xs text-green-600 mt-1">Custom admin role supported for all selected resources</p>
         ) : (
           <div className="mt-1">
-            <p className="text-xs text-amber-600">Standard admin role required — some resources don't support custom roles:</p>
+            <p className="text-xs text-amber-600">Use a standard admin role — custom roles are unsupported or undocumented for some selected resources:</p>
             {recs.notes.map((note, i) => (
               <p key={i} className="text-xs text-amber-500 mt-0.5 pl-2">- {note}</p>
             ))}

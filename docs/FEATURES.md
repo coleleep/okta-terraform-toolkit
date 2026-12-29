@@ -290,7 +290,7 @@ Every resource in the newest supported provider version is mapped to a category 
 | Selection | Recommended role |
 |---|---|
 | AI Agents only, import / create / update | AI Agent Admin |
-| AI Agents with any other category | Super Admin (or AI Agent Admin alongside the other role) |
+| AI Agents with any other category | Super Admin (or AI Agent Admin alongside the other role, when that role is below Super Admin) |
 | AI Agents, full lifecycle | Super Admin — `terraform destroy` deactivates the agent first, and Okta documents deactivation as Super Admin |
 
 OTTO also notes that binding an agent to an existing app needs `okta.apps.manage` and Application Admin, and that manually added MCP servers may need Super Admin. Custom roles aren't recommended because Okta doesn't document the permission keys.

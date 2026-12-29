@@ -8,6 +8,16 @@ interface CountResult {
   sampleId?: string;
 }
 
+// Pagination links are absolute; keep the path and query so the request stays on the client's org
+function toRelativeUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    return url.pathname + url.search;
+  } catch {
+    return raw;
+  }
+}
+
 async function countResource(type: ManagedResourceType): Promise<CountResult> {
   const def = RESOURCE_TYPES.find(r => r.type === type);
   if (!def) throw new Error(`Unknown resource type: ${type}`);
@@ -21,7 +31,8 @@ async function countResource(type: ManagedResourceType): Promise<CountResult> {
   while (nextUrl) {
     const response: AxiosResponse = await client.get(nextUrl, { timeout: PROBE_TIMEOUT_MS });
     // Most APIs return a bare array; the AI Agents V2 API returns { data: [...], _links: { next } }
-    const body: unknown[] | { data?: unknown[]; _links?: { next?: string | { href?: string } } } = response.data;
+    // null is possible: response.data is whatever JSON the server sent
+    const body: unknown[] | { data?: unknown[]; _links?: { next?: string | { href?: string } } } | null = response.data;
     const items = (Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : []) as { id?: string }[];
     total += items.length;
 
@@ -34,24 +45,15 @@ async function countResource(type: ManagedResourceType): Promise<CountResult> {
     if (linkHeader) {
       const nextMatch = linkHeader.match(/<([^>]+)>;\s*rel="next"/);
       if (nextMatch) {
-        try {
-          const url = new URL(nextMatch[1]);
-          nextUrl = url.pathname + url.search;
-        } catch {
-          nextUrl = nextMatch[1];
-        }
+        nextUrl = toRelativeUrl(nextMatch[1]);
         continue;
       }
     }
     const halNext: string | { href?: string } | undefined = Array.isArray(body) ? undefined : body?._links?.next;
     const halNextUrl: string | undefined = typeof halNext === 'string' ? halNext : halNext?.href;
-    if (halNextUrl) {
-      try {
-        const url: URL = new URL(halNextUrl);
-        nextUrl = url.pathname + url.search;
-      } catch {
-        nextUrl = halNextUrl;
-      }
+    // An empty page, or a next link back to this page, ends paging so a bad response can't loop forever
+    if (halNextUrl && items.length > 0 && toRelativeUrl(halNextUrl) !== nextUrl) {
+      nextUrl = toRelativeUrl(halNextUrl);
       continue;
     }
     nextUrl = null;

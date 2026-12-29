@@ -97,11 +97,13 @@ describe('v8.2.0 attribute notes', () => {
     expect(all.some(n => n.includes('app_read_batching'))).toBe(true);
   });
 
-  it('every resource named as new in the notes exists in the 8.2.0 schema', () => {
+  it('every resource or data source named in the notes exists in the 8.2.0 schema', () => {
     const s = loadSchema('8.2.0');
-    for (const r of ['okta_ai_agent', 'okta_mcp_server', 'okta_agent_gateway', 'okta_behavior_new_asn', 'okta_bot_protection', 'okta_app_interclient_trust']) {
-      expect(s.resource_schemas[r]).toBeDefined();
-    }
+    // Names ending in "_" are placeholders such as okta_policy_device_assurance_<platform>
+    const named = new Set(notes().flatMap(n => [...n.matchAll(/okta_\w+/g)].map(m => m[0])).filter(n => !n.endsWith('_')));
+    expect(named.size).toBeGreaterThan(40);
+    const missing = [...named].filter(n => !s.resource_schemas[n] && !s.data_source_schemas[n]);
+    expect(missing).toEqual([]);
   });
 });
 

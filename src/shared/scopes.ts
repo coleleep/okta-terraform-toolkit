@@ -64,6 +64,9 @@ export const SCOPE_REQUIREMENTS: ScopeRequirement[] = [
 // okta_connection also needs the scopes of whichever of these it connects to.
 const AI_AGENTS_RESOURCE_SERVER_SCOPES = ['mcpServers', 'apiServers', 'clientAuthSettings', 'virtualMcpServers'];
 
+// Plain-language form of the aiAgents role rule in getRecommendations, for the AI prompts. Keep the two in step.
+export const AI_AGENTS_ROLE_RULE = 'AI Agent Admin when aiAgents is the only category (import, create or update); Super Admin when combined with other categories or for full_lifecycle. When combined and the other categories need less than Super Admin, AI Agent Admin alongside that role also works.';
+
 // Resources that have NO OAuth scope — can only be managed with API key
 // These endpoints exist but Okta doesn't expose OAuth scopes for them
 export const API_KEY_ONLY_ENDPOINTS = [
@@ -83,7 +86,6 @@ export const STANDARD_ADMIN_ROLES = [
   { role: 'Help Desk Admin', description: 'Password resets, MFA resets, user activation/deactivation for assigned groups.' },
   { role: 'Read-only Admin', description: 'View-only access across users, groups, apps, and policies.' },
   { role: 'Report Admin', description: 'View and run reports, read-only system log access.' },
-  { role: 'AI Agent Admin', description: 'Manage AI agents, MCP servers and Agent Gateways; view users, groups, apps, authorization servers and resource servers.' },
 ];
 
 /**
@@ -160,7 +162,10 @@ export function getRecommendations(
       highestRole = 'Super Admin';
       notes.push('Okta for AI Agents: terraform destroy deactivates an AI agent before deleting it, and Okta documents that deactivation requires Super Admin. Use AI Agent Admin if you never destroy.');
     } else if (highestRole !== 'Read-only Admin') {
-      notes.push(`Okta for AI Agents: instead of Super Admin you can assign AI Agent Admin alongside ${highestRole}.`);
+      // Only a real alternative when the other categories need less than Super Admin
+      if (highestRole !== 'Super Admin') {
+        notes.push(`Okta for AI Agents: instead of Super Admin you can assign AI Agent Admin alongside ${highestRole}.`);
+      }
       highestRole = 'Super Admin';
     } else {
       highestRole = 'AI Agent Admin';
@@ -226,7 +231,9 @@ export function diagnoseProbeFailure(
   const scopeReq = SCOPE_REQUIREMENTS.find(s => {
     const labelLower = label.toLowerCase();
     return labelLower.includes(s.resourceType.toLowerCase()) ||
-      labelLower.includes(s.resourceType.replace(/s$/, '').toLowerCase());
+      labelLower.includes(s.resourceType.replace(/s$/, '').toLowerCase()) ||
+      // Multi-word labels ("AI Agents") against camelCase types ("aiAgents")
+      labelLower.replace(/ /g, '') === s.resourceType.toLowerCase();
   });
 
   if (httpStatus === 401 && errorCode === 'E0000015') {

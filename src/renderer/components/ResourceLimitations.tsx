@@ -136,6 +136,10 @@ function DestroyBehaviorContent() {
         <ul className="mt-2 space-y-1 list-disc ml-4">
           <li><code>okta_security_notification_emails</code> — all notification flags reset to <code>true</code></li>
           <li><code>okta_threat_insight_settings</code> — action reset to <code>none</code></li>
+          <li><code>okta_breached_credential_protection</code> — <code>detection_method</code> reset to <code>STANDARD</code> (v8.2.0+)</li>
+          <li><code>okta_bot_protection</code> — reset to Okta&apos;s default (v8.2.0+)</li>
+          <li><code>okta_brand_sign_out_page</code> — restores the Okta-hosted sign-out page (v8.2.0+)</li>
+          <li><code>okta_certificate_authority_mapping</code> — unmaps <strong>every</strong> CA for its scope, not just the ones in <code>ca_ids</code> (v8.2.0+)</li>
         </ul>
       </Caution>
 

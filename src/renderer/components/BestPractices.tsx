@@ -572,6 +572,24 @@ function ErrorsContent() {
         <li><strong>Fix:</strong> upgrade to provider v8.1.0 or later. No config changes are needed.</li>
       </UL>
 
+      <H3>okta_authenticator settings reset on every update</H3>
+      <P><strong>Cause:</strong> Before 8.2.0 the provider dropped <code className="bg-gray-100 px-1 rounded">settings</code> keys it did not model, so Okta reset them on every update. For example, the email authenticator&apos;s <code className="bg-gray-100 px-1 rounded">tokenSettings</code> (<code className="bg-gray-100 px-1 rounded">characterSet</code>, <code className="bg-gray-100 px-1 rounded">codeLength</code>) reverted to 6 digits and <code className="bg-gray-100 px-1 rounded">NUMERIC</code>.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.2.0 or later. Keys Okta returns but you did not set (such as <code className="bg-gray-100 px-1 rounded">oauthClientId</code> on <code className="bg-gray-100 px-1 rounded">custom_app</code>) no longer produce a diff.</li>
+      </UL>
+
+      <H3>Schema property changes silently dropped, then drift on the next plan</H3>
+      <P><strong>Cause:</strong> Parallel writes to the same schema through <code className="bg-gray-100 px-1 rounded">okta_user_schema_property</code>, <code className="bg-gray-100 px-1 rounded">okta_user_base_schema_property</code>, <code className="bg-gray-100 px-1 rounded">okta_app_user_schema_property</code> or <code className="bg-gray-100 px-1 rounded">okta_app_user_base_schema_property</code>, on provider versions before 8.2.0. Okta silently dropped some of the changes.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.2.0 or later — writes to the same schema are serialized, so lowering parallelism is no longer needed for this</li>
+      </UL>
+
+      <H3>okta_idp_oidc panics at validate or plan</H3>
+      <P><strong>Cause:</strong> <code className="bg-gray-100 px-1 rounded">slo_url</code> or <code className="bg-gray-100 px-1 rounded">participate_slo</code> is unknown at plan time (set from a variable or another resource), on provider versions before 8.2.0.</P>
+      <UL>
+        <li><strong>Fix:</strong> upgrade to provider v8.2.0 or later. The <code className="bg-gray-100 px-1 rounded">slo_url</code> check now runs at apply.</li>
+      </UL>
+
       <H3>okta_app_oauth: &quot;Invalid address to set&quot;</H3>
       <P><strong>Cause:</strong> Refreshing or importing an app that has an inline JWKS encryption key, on provider versions before 8.0.0.</P>
       <UL>
