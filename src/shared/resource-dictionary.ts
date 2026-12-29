@@ -297,6 +297,17 @@ export const RESOURCE_DICTIONARY: ResourceDictionaryEntry[] = [
   { terraformResource: 'okta_collection', parentType: 'governance', parentLabel: 'Governance' },
   { terraformResource: 'okta_collections_resource', parentType: 'governance', parentLabel: 'Governance' },
   { terraformResource: 'okta_collections_assignment', parentType: 'governance', parentLabel: 'Governance' },
+
+  // ─── v8.2.0 additions (only those that fit an existing probed category) ───
+  { terraformResource: 'okta_behavior_new_asn', parentType: 'behaviors', parentLabel: 'Behaviors' },
+  { terraformResource: 'okta_brand_sign_out_page', parentType: 'brands', parentLabel: 'Brands' },
+  { terraformResource: 'okta_authenticator_aaguid', parentType: 'authenticators', parentLabel: 'Authenticators' },
+  { terraformResource: 'okta_app_interclient_trust', parentType: 'applications', parentLabel: 'Applications' },
+  { terraformResource: 'okta_attack_protection_authenticator_settings', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_user_lockout_settings', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_bot_protection', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_breached_credential_protection', parentType: 'orgSettings', parentLabel: 'Org Settings' },
+  { terraformResource: 'okta_first_party_app_settings', parentType: 'orgSettings', parentLabel: 'Org Settings' },
 ];
 
 /**

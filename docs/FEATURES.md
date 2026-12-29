@@ -98,9 +98,16 @@ Upload `.tf`, `.tfstate`, or `.tfvars` files and validate them for correctness a
 
 ## Supported Provider Versions
 
-6.6.1 through 8.1.0 (8.1.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 and v8.0.0 include breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
+6.6.1 through 8.2.0 (8.2.0 is the default). Version-specific resource additions and attribute changes are tracked automatically. Provider v7.0.0 and v8.0.0 include breaking changes (see below) — OTTO's Validate and Sync tabs surface migration hints for affected attributes automatically.
 
 Generated HCL templates are version-exact: each template renders only for the provider versions where its resources exist, so switching the selected version to repro a customer's setup shows only HCL valid for that version (for example, `data "okta_device_assurance_policy"` appears for 6.6.1–7.1.0 and the per-platform `okta_policy_device_assurance_*` example from 8.0.0).
+
+**v8.2.0 changes** (no breaking changes; schema is purely additive, 28 new resources and 62 new data sources):
+
+- New Okta for AI Agents resources and data sources (`okta_ai_agent`, `okta_mcp_server`, `okta_agent_gateway`, `okta_connection`, credentials resources, and more). OTTO's AI solution builder knows about them; there is no AI Agents resource category yet, so they have no HCL template.
+- HCL templates (version-gated to 8.2.0+) for `okta_behavior_new_asn`, the org-wide Attack Protection settings (`okta_attack_protection_authenticator_settings`, `okta_user_lockout_settings`, `okta_breached_credential_protection`), `okta_first_party_app_settings`, `okta_app_interclient_trust`, and `okta_certificate_authority_mapping`.
+- New provider argument `app_read_batching` (default `false`) batches app assignment and push-group reads for configs with many groups per app.
+- Fixes the AI solution builder can cite: `okta_authenticator` unmodeled `settings` keys no longer reset on update, parallel `*_schema_property` writes are serialized, and `okta_idp_oidc` no longer panics at plan time when `slo_url` or `participate_slo` is unknown.
 
 **v8.1.0 changes** (no breaking changes, no new resources):
 

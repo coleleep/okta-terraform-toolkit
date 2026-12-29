@@ -613,7 +613,7 @@ terraform {
   required_providers {
     okta = {
       source  = "okta/okta"
-      version = "~> 8.1.0"  # Only allow patch updates (>= 8.1.0, < 8.2.0)
+      version = "~> 8.2.0"  # Only allow patch updates (>= 8.2.0, < 8.3.0)
     }
   }
 }`}</Code>
