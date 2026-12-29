@@ -162,3 +162,56 @@ describe('parseLogFile — rate limit bucket keying', () => {
     expect(busiest?.detail).toContain('2 GET calls');
   });
 });
+
+describe('parseLogFile — Okta for AI Agents V2 API and unrecognised paths', () => {
+  it('normalizes /workload-principals/api/v2/ai-agents pages into one AI Agents bucket', async () => {
+    const filePath = writeLog([
+      `${PREFIX} performing request: method=GET url=https://acme.okta.com/workload-principals/api/v2/ai-agents?limit=200`,
+      `${PREFIX} HTTP/2.0 200 OK`,
+      `${PREFIX} X-Rate-Limit-Limit: 600`,
+      `${PREFIX} performing request: method=GET url="https://acme.okta.com/workload-principals/api/v2/ai-agents?after=wlp1a2b3c4d5e6f7g8h9&limit=200"`,
+      `${PREFIX} HTTP/2.0 200 OK`,
+      `${PREFIX} X-Rate-Limit-Limit: 600`,
+      `${PREFIX} performing request: method=GET url=https://acme.okta.com/workload-principals/api/v2/ai-agents/wlp1a2b3c4d5e6f7g8h9`,
+      `${PREFIX} HTTP/2.0 200 OK`,
+    ]);
+
+    const result = await parseLogFile(filePath);
+
+    const list = result.endpoints.find(e => e.pattern === '/workload-principals/api/v2/ai-agents');
+    expect(list?.totalCalls).toBe(2);
+    expect(list?.label).toBe('AI Agents');
+    const single = result.endpoints.find(e => e.pattern === '/workload-principals/api/v2/ai-agents/{id}');
+    expect(single?.label).toBe('AI Agent (single)');
+    expect(result.endpoints).toHaveLength(2);
+  });
+
+  it('does not file an org host starting with "org" under Org Settings', async () => {
+    const filePath = writeLog([
+      `${PREFIX} performing request: method=GET url=https://org-acme.okta.com/workload-principals/api/v2/ai-agents?after=x`,
+      `${PREFIX} HTTP/2.0 200 OK`,
+      `${PREFIX} performing request: method=GET url=https://orgacme.okta.com/idp/myaccount`,
+      `${PREFIX} HTTP/2.0 200 OK`,
+    ]);
+
+    const result = await parseLogFile(filePath);
+
+    expect(result.endpoints.map(e => e.label).sort()).toEqual(['/idp/myaccount', 'AI Agents']);
+  });
+
+  it('strips the host and query from unrecognised paths so neither reaches the AI prompt', async () => {
+    // okta-emea.com hosts are not matched by the redaction org_url pattern, so the
+    // parser itself must not carry the host into pattern or label.
+    const filePath = writeLog([
+      `${PREFIX} performing request: method=GET url="https://acme.okta-emea.com/idp/myaccount/emails?q=jane&expand=x"`,
+      `${PREFIX} HTTP/2.0 404 Not Found`,
+    ]);
+
+    const result = await parseLogFile(filePath);
+
+    const json = JSON.stringify(result);
+    expect(json).not.toContain('acme.okta-emea.com');
+    expect(json).not.toContain('q=jane');
+    expect(result.endpoints[0].pattern).toBe('/idp/myaccount/emails');
+  });
+});

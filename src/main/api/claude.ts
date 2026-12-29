@@ -7,7 +7,7 @@ import { join } from 'path';
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'fs';
 import { LogAnalysis, ClaudeInterpretation, CustomWorkloadEntry, ProbeResult } from '../../shared/types';
 import { RESOURCE_DICTIONARY, effectiveEndpoint } from '../../shared/resource-dictionary';
-import { SCOPE_REQUIREMENTS, API_KEY_ONLY_ENDPOINTS } from '../../shared/scopes';
+import { SCOPE_REQUIREMENTS, API_KEY_ONLY_ENDPOINTS, AI_AGENTS_ROLE_RULE, getRecommendations } from '../../shared/scopes';
 import { SUPPORTED_VERSIONS, VERSION_ATTRIBUTE_NOTES, getAdditionsForVersion } from '../../shared/versions';
 import { redact } from './redact';
 import { vaultProject, LOG_ANALYSIS_PATTERNS } from './redact-vault';
@@ -222,8 +222,17 @@ export async function createMessage(
 
 // --- Log Interpreter ---
 
+// aiAgents scopes and role depend on the selection, so its SCOPE_REQUIREMENTS row alone
+// understates them. Describe it from getRecommendations, where that rule lives.
+function buildAiAgentsScopeLine(): string {
+  const read = getRecommendations(['aiAgents'], 'import').scopes.filter(s => s !== 'okta.orgs.read');
+  const manage = getRecommendations(['aiAgents'], 'create').scopes.filter(s => s.endsWith('.manage'));
+  const { notes } = getRecommendations(['aiAgents'], 'full_lifecycle');
+  return `aiAgents: read=${read.join(' ')}, manage=${manage.join(' ')}, role=${AI_AGENTS_ROLE_RULE} (${notes.join(' ')})`;
+}
+
 function buildScopeContext(): string {
-  const lines = SCOPE_REQUIREMENTS.map(s =>
+  const lines = SCOPE_REQUIREMENTS.map(s => s.resourceType === 'aiAgents' ? buildAiAgentsScopeLine() :
     `${s.resourceType}: read=${s.readScope ?? 'API_KEY_ONLY'}, manage=${s.manageScope ?? 'API_KEY_ONLY'}, role=${s.adminRole}${s.notes ? ` (${s.notes})` : ''}`
   );
   const apiKeyLines = API_KEY_ONLY_ENDPOINTS.map(e => `${e.endpoint} → ${e.reason}`);

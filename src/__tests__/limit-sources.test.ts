@@ -351,6 +351,7 @@ describe('logDerivedLimits', () => {
     expect(logDerivedLimits([logStat('Auth Server', 600)])[0].label).toBe('Auth Servers');
     expect(logDerivedLimits([logStat('User (single)', 600)])[0].label).toBe('Users');
     expect(logDerivedLimits([logStat('Group (single)', 600)])[0].label).toBe('Groups');
+    expect(logDerivedLimits([logStat('AI Agent (single)', 600)])[0].label).toBe('AI Agents');
   });
 
   it('carries an unmapped label through instead of dropping the measurement', () => {
@@ -365,7 +366,7 @@ describe('logDerivedLimits', () => {
     const known = new Set([
       ...Object.keys(LOG_LABEL_TO_PROBE_LABEL),
       'App User Assignments', 'App Group Assignments', 'Group Members',
-      'User Groups', 'Org Settings', 'User Types',
+      'User Groups', 'Org Settings', 'User Types', 'AI Agents',
       'Schema', 'Token Endpoint', 'OAuth2',
     ]);
     const emitted = [
@@ -373,6 +374,7 @@ describe('logDerivedLimits', () => {
       'Application', 'Auth Server', 'Current User', 'Group (single)', 'Group Members',
       'Network Zone', 'OAuth2', 'Org Settings', 'Policy', 'Schema', 'Token Endpoint',
       'User (single)', 'User Groups', 'User Roles', 'User Types',
+      'AI Agent (single)', 'AI Agents',
     ];
     expect(emitted.filter(l => !known.has(l))).toEqual([]);
   });

@@ -264,6 +264,7 @@ export const LOG_LABEL_TO_PROBE_LABEL: Record<string, string> = {
   'Network Zone': 'Network Zones',
   'Current User': 'Users',
   'User Roles': 'User Admin Roles',
+  'AI Agent (single)': 'AI Agents',
 };
 
 /**

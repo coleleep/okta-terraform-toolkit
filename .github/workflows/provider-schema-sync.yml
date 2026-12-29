@@ -25,15 +25,30 @@ jobs:
           LATEST=$(curl -sf https://api.github.com/repos/okta/terraform-provider-okta/releases/latest \
             -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
             | node -e "let d=''; process.stdin.on('data',c=>d+=c).on('end',()=>console.log(JSON.parse(d).tag_name.replace(/^v/,'')))")
+          # The tag is interpolated into later shell steps and branch names; accept only X.Y.Z.
+          if ! [[ "$LATEST" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Latest provider release tag is not an X.Y.Z version"
+            exit 1
+          fi
           echo "latest=$LATEST" >> $GITHUB_OUTPUT
           echo "Latest Okta TF provider: v$LATEST"
           if grep -q "'$LATEST'" src/shared/versions.ts; then
             echo "known=true" >> $GITHUB_OUTPUT
             echo "v$LATEST already in SUPPORTED_VERSIONS — nothing to do"
           else
-            echo "known=false" >> $GITHUB_OUTPUT
-            echo "v$LATEST is NEW — will extract schema"
+            # A plain assignment, so a gh failure fails the step instead of reading as "PR open"
+            OPEN_PRS=$(gh pr list --head "schema/$LATEST" --state open --json number --jq length)
+            if [ "$OPEN_PRS" != "0" ]; then
+              # A previous run's PR is still open (waiting on CI or a human). Skip the sync rather than fail daily.
+              echo "known=true" >> $GITHUB_OUTPUT
+              echo "::notice::The PR for schema/$LATEST is still open. Map new resources on that branch so CI passes."
+            else
+              echo "known=false" >> $GITHUB_OUTPUT
+              echo "v$LATEST is NEW — will extract schema"
+            fi
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: hashicorp/setup-terraform@v3
         if: steps.check.outputs.known == 'false'
@@ -64,7 +79,8 @@ jobs:
                   src/shared/schema-loader.ts \
                   src/shared/versions.ts
           git commit -m "chore: add schema snapshot for Okta TF provider v${{ steps.check.outputs.latest }}"
-          git push -u origin schema/${{ steps.check.outputs.latest }}
+          # schema/* branches are bot-owned. With no open PR (checked above), a leftover branch is stale, so overwrite it.
+          git push --force -u origin schema/${{ steps.check.outputs.latest }}
           gh pr create \
             --title "chore: add schema snapshot for v${{ steps.check.outputs.latest }}" \
             --body "Automated schema snapshot for Okta TF provider v${{ steps.check.outputs.latest }}. Auto-merges when CI passes, or merges immediately if no checks are required."

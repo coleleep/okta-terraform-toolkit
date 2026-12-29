@@ -1,6 +1,6 @@
-export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0', '8.1.0'] as const;
+export const SUPPORTED_VERSIONS = ['6.6.1', '6.7.0', '6.8.0', '6.9.0', '6.10.0', '6.11.0', '6.12.0', '6.13.0', '6.14.0', '6.15.0', '7.0.0', '7.1.0', '8.0.0', '8.1.0', '8.2.0'] as const;
 export type ProviderVersion = (typeof SUPPORTED_VERSIONS)[number];
-export const DEFAULT_VERSION: ProviderVersion = '8.1.0';
+export const DEFAULT_VERSION: ProviderVersion = '8.2.0';
 
 /**
  * Compare two semver strings. Returns -1 if a < b, 0 if equal, 1 if a > b.
@@ -723,6 +723,69 @@ export const VERSION_RESOURCE_ADDITIONS: Record<ProviderVersion, VersionAddition
 
   '8.1.0': [],
 
+  '8.2.0': [
+    {
+      type: 'behaviors',
+      config: `
+# NEW_ASN behavior detection rule (v8.2.0+): detects sign-ins from a new autonomous system number.
+# resource "okta_behavior_new_asn" "example" {
+#   name   = "New ASN"
+#   type   = "NEW_ASN"
+#   status = "ACTIVE"
+#   settings {
+#     max_events_used_for_evaluation = 50
+#   }
+# }
+`,
+    },
+    {
+      type: 'orgSettings',
+      config: `
+# Org-wide Attack Protection and Admin Console settings (v8.2.0+). Each is a singleton for the org.
+# resource "okta_attack_protection_authenticator_settings" "example" {
+#   verify_knowledge_second_when2fa_required = true
+# }
+#
+# resource "okta_user_lockout_settings" "example" {
+#   prevent_brute_force_lockout_from_unknown_devices = true
+# }
+#
+# Requires Identity Threat Protection. destroy resets detection_method to STANDARD.
+# resource "okta_breached_credential_protection" "example" {
+#   detection_method = "STANDARD"
+# }
+#
+# The only supported app_name is admin-console.
+# resource "okta_first_party_app_settings" "admin_console" {
+#   app_name                     = "admin-console"
+#   session_idle_timeout_minutes = 15
+# }
+`,
+    },
+    {
+      type: 'applications',
+      config: `
+# Interclient trust (v8.2.0+): let one app request interclient SSO to another.
+# resource "okta_app_interclient_trust" "example" {
+#   app_id         = okta_app_oauth.source.id
+#   allowed_app_id = okta_app_oauth.target.id
+# }
+`,
+    },
+    {
+      type: 'devices',
+      config: `
+# Map Trusted Certificate Authorities to a device-identity scope (v8.2.0+).
+# The resource owns EVERY mapping for its scope: CAs not in ca_ids are unmapped,
+# and destroy unmaps all of them. Import by scope.
+# resource "okta_certificate_authority_mapping" "example" {
+#   scope  = "DEVICE_REGISTRATION"  # or MANAGEMENT_ATTESTATION; changing it replaces the resource
+#   ca_ids = ["<trusted_ca_id>"]
+# }
+`,
+    },
+  ],
+
 };
 
 /**
@@ -840,6 +903,19 @@ export const VERSION_ATTRIBUTE_NOTES: Record<ProviderVersion, string[]> = {
   ],
   '8.1.0': [
     'okta_campaign (resource and data source): reading a campaign in a Campaign Staging state (STAGING_ELIGIBLE, STAGING_IN_PROGRESS, STAGING_READY, STAGING_FAILED, STAGING_OUTDATED) no longer fails. On v8.0.0 and earlier the Governance SDK rejected these statuses, which (per the release notes) broke every plan and apply in orgs with Campaign Staging enabled. Upgrading to v8.1.0 is the fix; no config changes are needed and the schema only gains documentation of the status values.',
+  ],
+  '8.2.0': [
+    'New resources and data sources for Okta for AI Agents (okta4aa): okta_ai_agent, okta_ai_agent_provider, okta_agent_gateway, okta_api_server, okta_mcp_server, okta_connection, okta_delegation_link, okta_client_auth_setting, okta_a2a_servers_authorization_server, okta_api_servers_authorization_server, okta_mcp_servers_authorization_server, okta_ai_agents_schema_default, and credentials resources okta_ai_agents_credentials_jwk_ec, _jwk_rsa, _jwks_uri, _public_key_mode and _secret. Most also have a data source, plus list data sources (okta_ai_agents, okta_mcp_servers, okta_agent_gateways_tools, okta_mcp_servers_tools, ...). okta_ai_agent takes profile { name } (required), oauth_client, sign_on_provider and resource_url.',
+    'New resource okta_behavior_new_asn (and data source): behavior rule type NEW_ASN with settings { max_events_used_for_evaluation, min_events_needed_for_evaluation }. Sits alongside the v8.0.0 typed behavior resources.',
+    'New org-wide singleton resources: okta_attack_protection_authenticator_settings (verify_knowledge_second_when2fa_required; unset attributes keep the org value on create), okta_user_lockout_settings (prevent_brute_force_lockout_from_unknown_devices), okta_bot_protection (level, mode, enforcement_type, supported_flows; destroy resets to Okta default), okta_breached_credential_protection (detection_method; requires Identity Threat Protection; destroy resets to STANDARD), okta_first_party_app_settings (app_name = "admin-console", session_idle_timeout_minutes, session_max_lifetime_minutes). Data sources: okta_authenticator_setting, okta_bot_protection_configuration, okta_breached_credential_protection_configuration, okta_user_lockout_setting, okta_first_party_app_setting.',
+    'New resource okta_certificate_authority_mapping: maps Trusted Certificate Authorities to a scope (DEVICE_REGISTRATION or MANAGEMENT_ATTESTATION). It owns every mapping for its scope: CAs missing from ca_ids are unmapped and destroy unmaps all. Import by scope.',
+    'New resources: okta_app_interclient_trust (data sources okta_apps_interclient_allowed_app, okta_apps_interclient_target_app), okta_brand_sign_out_page (destroy restores the Okta-hosted sign-out page; data source okta_brands_pages_sign_out_customized), okta_authenticator_aaguid (custom WebAuthn AAGUIDs), okta_agent_pools_updates_setting (directory agent update settings; data source okta_agent_pool lists pools).',
+    'New list data sources: okta_collections (all pages, optional filter, include_counts), okta_push_providers, okta_api_tokens, okta_captchas, okta_authorization_server_credential_keys, okta_authorization_server_policy_rules, okta_device_posture_checks, okta_device_posture_checks_default, okta_policy_device_assurances.',
+    'Provider block: new optional app_read_batching (default false). When true, okta_app_group_assignment and okta_push_group refreshes share paginated app reads instead of one API call per resource, which speeds up configs managing many groups per app. Cached collections expire after 30 seconds and are bypassed after management writes.',
+    'okta_authenticator (resource and data source): settings keys the provider did not model are now sent and read back. Before 8.2.0 they were dropped, so Okta reset them on every update, e.g. the email authenticator tokenSettings (characterSet, codeLength) reverted to 6 digits and NUMERIC. Keys Okta returns but you did not set (such as oauthClientId on custom_app) no longer produce a diff.',
+    'okta_user_schema_property, okta_user_base_schema_property, okta_app_user_schema_property, okta_app_user_base_schema_property: concurrent writes to the same schema are now serialized. Previously Okta silently dropped some parallel changes, causing drift on the next plan. Upgrading is the fix; lowering parallelism is no longer needed for this.',
+    'okta_policy_device_assurance_<platform>: errors now include Okta errorSummary/errorCode/errorCauses. windows dynamic_version_requirement in os_version_constraints is now sent (it caused a 500 before). grace_period.expiry keeps the configured form for equivalent values (P7D vs PT168H), fixing "Provider produced inconsistent result after apply". Updating with device_posture_id_p but no managed/compliant no longer fails.',
+    'okta_request_condition(s): removing the access_duration_settings block now removes the duration in Okta (previously caused "inconsistent result after apply"). okta_idp_oidc: no longer panics at validate/plan when participate_slo or slo_url is unknown (e.g. set from a variable or another resource); the slo_url check runs again at apply.',
   ],
 };
 
@@ -1058,6 +1134,7 @@ export const VERSION_BREAKING_CHANGES: Record<ProviderVersion, BreakingChange[]>
     })),
   ],
   '8.1.0': [],
+  '8.2.0': [],
 };
 
 /**

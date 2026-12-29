@@ -53,7 +53,19 @@ export const SCOPE_REQUIREMENTS: ScopeRequirement[] = [
 
   // Governance (OIG) — requires Okta Identity Governance license
   { resourceType: 'governance', readScope: 'okta.governance.accessCertifications.read', manageScope: 'okta.governance.accessCertifications.manage', adminRole: 'Super Admin', customRoleSupported: false, notes: 'Governance resources require OIG license and Super Admin' },
+
+  // Okta for AI Agents. Scopes: developer.okta.com/docs/guides/terraform-o4aa-resources.
+  // AI Agent Admin is a standalone role, not a rung on roleHierarchy; getRecommendations resolves it.
+  { resourceType: 'aiAgents', readScope: 'okta.aiAgents.read', manageScope: 'okta.aiAgents.manage', adminRole: 'AI Agent Admin', customRoleSupported: false, notes: 'Okta for AI Agents: custom roles are possible (e.g. Manage third-party MCP Servers) but Okta does not document the permission keys, so OTTO does not recommend one' },
 ];
+
+// Okta for AI Agents resource-server scope families, bundled under the aiAgents category.
+// MCP servers, API servers, client auth settings, Agent Gateway (virtual MCP servers).
+// okta_connection also needs the scopes of whichever of these it connects to.
+const AI_AGENTS_RESOURCE_SERVER_SCOPES = ['mcpServers', 'apiServers', 'clientAuthSettings', 'virtualMcpServers'];
+
+// Plain-language form of the aiAgents role rule in getRecommendations, for the AI prompts. Keep the two in step.
+export const AI_AGENTS_ROLE_RULE = 'AI Agent Admin when aiAgents is the only category (import, create or update); Super Admin when combined with other categories or for full_lifecycle. When combined and the other categories need less than Super Admin, AI Agent Admin alongside that role also works.';
 
 // Resources that have NO OAuth scope — can only be managed with API key
 // These endpoints exist but Okta doesn't expose OAuth scopes for them
@@ -136,6 +148,32 @@ export function getRecommendations(
     if (needsWrite) scopes.add('okta.userTypes.manage');
   }
 
+  // Okta for AI Agents
+  if (selectedResources.includes('aiAgents')) {
+    for (const family of AI_AGENTS_RESOURCE_SERVER_SCOPES) {
+      scopes.add(`okta.resourceServers.${family}.read`);
+      if (needsWrite) scopes.add(`okta.resourceServers.${family}.manage`);
+    }
+    // A2A server registrations reference an authorization server
+    scopes.add('okta.authorizationServers.read');
+
+    // highestRole here reflects only the other selected categories ('AI Agent Admin' is not on roleHierarchy)
+    if (operation === 'full_lifecycle') {
+      highestRole = 'Super Admin';
+      notes.push('Okta for AI Agents: terraform destroy deactivates an AI agent before deleting it, and Okta documents that deactivation requires Super Admin. Use AI Agent Admin if you never destroy.');
+    } else if (highestRole !== 'Read-only Admin') {
+      // Only a real alternative when the other categories need less than Super Admin
+      if (highestRole !== 'Super Admin') {
+        notes.push(`Okta for AI Agents: instead of Super Admin you can assign AI Agent Admin alongside ${highestRole}.`);
+      }
+      highestRole = 'Super Admin';
+    } else {
+      highestRole = 'AI Agent Admin';
+    }
+    notes.push('Okta for AI Agents: binding an AI agent to an existing app (sign_on_provider) also needs okta.apps.manage and Application Admin.');
+    notes.push('Okta for AI Agents: Okta documents that manually adding an MCP server needs Super Admin or a custom role with the Manage third-party MCP Servers permission, so okta_mcp_server may fail with AI Agent Admin alone.');
+  }
+
   // Check for API-key-only endpoints that might be needed
   if (hasUsers || hasGroups) {
     apiKeyWarnings.push('User/Group Schema properties (okta_user_schema_property, okta_group_schema_property) have no OAuth scope — requires API key');
@@ -193,7 +231,9 @@ export function diagnoseProbeFailure(
   const scopeReq = SCOPE_REQUIREMENTS.find(s => {
     const labelLower = label.toLowerCase();
     return labelLower.includes(s.resourceType.toLowerCase()) ||
-      labelLower.includes(s.resourceType.replace(/s$/, '').toLowerCase());
+      labelLower.includes(s.resourceType.replace(/s$/, '').toLowerCase()) ||
+      // Multi-word labels ("AI Agents") against camelCase types ("aiAgents")
+      labelLower.replace(/ /g, '') === s.resourceType.toLowerCase();
   });
 
   if (httpStatus === 401 && errorCode === 'E0000015') {
